@@ -117,7 +117,12 @@ pub enum Cmd {
     /// List users
     Users,
     /// Pin a quote to your profile
-    Pin { quote_id: i64 },
+    Pin {
+        quote_id: Option<i64>,
+        /// Remove the pinned quote instead
+        #[arg(long, conflicts_with = "quote_id")]
+        unpin: bool,
+    },
     /// Your active sessions
     Sessions,
     /// Profile of a user id (default: you)
@@ -411,10 +416,17 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
             println!("deleted author {id}");
         }
         Cmd::Users => println!("{}", pretty(&Value::Array(c.users().await?))),
-        Cmd::Pin { quote_id } => {
-            c.pin(quote_id).await?;
-            println!("pinned #{quote_id}");
-        }
+        Cmd::Pin { quote_id, unpin } => match (quote_id, unpin) {
+            (Some(id), _) => {
+                c.pin(Some(id)).await?;
+                println!("pinned #{id}");
+            }
+            (None, true) => {
+                c.pin(None).await?;
+                println!("unpinned");
+            }
+            _ => anyhow::bail!("give a quote id to pin, or --unpin"),
+        },
         Cmd::Sessions => println!("{}", pretty(&c.sessions().await?)),
         Cmd::Profile { id } => {
             let id = match id {

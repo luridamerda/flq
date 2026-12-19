@@ -340,14 +340,43 @@ impl Client {
     pub async fn profile(&self, id: i64) -> Result<Value> {
         self.get(&format!("/profile/{id}"), &[]).await
     }
+    /// Every quote credited to an author (what the app's pin picker lists), 500 per page.
+    pub async fn author_quotes(&self, author_id: i64) -> Result<Vec<Quote>> {
+        let mut out = vec![];
+        loop {
+            let v = self.get("/getPhrases", &[("limit", "500".into()), ("offset", out.len().to_string()), ("author_id", author_id.to_string())]).await?;
+            let l = list_of(&v);
+            let n = l.len();
+            out.extend(l.iter().map(Quote::from_value));
+            if n < 500 {
+                return Ok(out);
+            }
+        }
+    }
+    /// Answer an admin's suggestion to link an author to your account.
+    pub async fn respond_author_link(&self, author_id: i64, accept: bool) -> Result<Value> {
+        self.post(&format!("/respondAuthorLink/{author_id}"), json!({"accept":accept})).await
+    }
     pub async fn users(&self) -> Result<Vec<Value>> {
         Ok(list_of(&self.get("/getUsers", &[]).await?))
     }
     pub async fn set_bio(&self, bio: &str) -> Result<Value> {
         self.put("/me/profile", json!({"bio":bio})).await
     }
-    pub async fn pin(&self, phrase_id: i64) -> Result<Value> {
+    /// Pin a quote to your profile; `None` unpins (the app's "Unpin" sends a null id).
+    pub async fn pin(&self, phrase_id: Option<i64>) -> Result<Value> {
         self.put("/me/pin", json!({"phrase_id":phrase_id})).await
+    }
+    /// Which profile sections are shown and in what order (`PUT /me/profileLayout`).
+    pub async fn set_layout(&self, order: &[String], hidden: &[String], hidden_tabs: &[String]) -> Result<Value> {
+        self.put("/me/profileLayout", json!({"order":order,"hidden":hidden,"hidden_tabs":hidden_tabs})).await
+    }
+    pub async fn notif_prefs(&self) -> Result<Value> {
+        self.get("/me/notificationPrefs", &[]).await
+    }
+    /// `categories` maps a category name to on/off.
+    pub async fn set_notif_prefs(&self, categories: &serde_json::Map<String, Value>) -> Result<Value> {
+        self.put("/me/notificationPrefs", Value::Object(categories.clone())).await
     }
     pub async fn mutes(&self) -> Result<Vec<Value>> {
         Ok(list_of(&self.get("/me/mutes", &[]).await?))
@@ -405,8 +434,17 @@ impl Client {
         }
         Ok(b.to_vec())
     }
+    /// Sessions live on the auth server (not the API base): `{data:[{id,app,device,app_version,ip,created_at,last_used_at,current}]}`.
     pub async fn sessions(&self) -> Result<Value> {
-        self.get("/me/sessions", &[]).await
+        self.request(Method::GET, self.auth("/me/sessions"), &[], None).await
+    }
+    pub async fn revoke_session(&self, id: i64) -> Result<Value> {
+        self.request(Method::DELETE, self.auth(&format!("/sessions/{id}")), &[], None).await
+    }
+    /// Sign out every other device; returns how many were revoked.
+    pub async fn revoke_other_sessions(&self) -> Result<i64> {
+        let v = self.request(Method::DELETE, self.auth("/me/sessions"), &[], None).await?;
+        Ok(int(&v["revoked"]).unwrap_or(0))
     }
 
     // ---- notifications / recap / usage ----
@@ -429,12 +467,22 @@ impl Client {
         };
         Ok(int(&self.post("/notifications/read", b).await?["unread"]).unwrap_or(0))
     }
-    pub async fn recap(&self, year: Option<i32>, user: Option<i64>) -> Result<Value> {
+    /// `GET /recap` is only the index (`{featured_year, years}`), not a recap.
+    pub async fn recap_index(&self) -> Result<Value> {
+        self.get("/recap", &[]).await
+    }
+    /// `GET /recap/{year}` is the actual recap (`user_id` = someone else's, like the app's profile link).
+    pub async fn recap_year(&self, year: i32, user: Option<i64>) -> Result<Value> {
         let q: Vec<(&str, String)> = user.map(|u| vec![("user_id", u.to_string())]).unwrap_or_default();
-        match year {
-            Some(y) => self.get(&format!("/recap/{y}"), &q).await,
-            None => self.get("/recap", &q).await,
-        }
+        self.get(&format!("/recap/{year}"), &q).await
+    }
+    /// The recap for `year`, or for the featured (else newest) year when none is given.
+    pub async fn recap(&self, year: Option<i32>, user: Option<i64>) -> Result<Value> {
+        let y = match year {
+            Some(y) => y,
+            None => crate::recap::Index::from_value(&self.recap_index().await?).default_year().ok_or_else(|| anyhow!("no recap yet — your first one arrives in December"))?,
+        };
+        self.recap_year(y, user).await
     }
     pub async fn usage(&self, scrolled: u32, opened: &[i64], shared: &[i64], seconds: u64) -> Result<()> {
         let mut b = serde_json::Map::new();

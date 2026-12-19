@@ -1,6 +1,8 @@
 mod app;
 mod help;
 mod keys;
+mod profile_ui;
+mod recap_ui;
 mod ui;
 
 use crate::api::Client;
@@ -120,10 +122,15 @@ fn on_key(app: &mut App, k: KeyEvent) {
         app.quit = true;
         return;
     }
+    // The sign-out confirmation is a prompt raised from inside the Sessions modal.
+    if app.prompt.is_some() && matches!(app.modal, Some(Modal::Sessions(_))) {
+        return app.on_prompt_key(k);
+    }
     match &app.modal {
         Some(Modal::Help(_)) => return help::help_key(app, k),
         Some(Modal::Palette { .. }) => return help::palette_key(app, k),
         Some(Modal::Tour(_)) => return help::tour_key(app, k),
+        Some(Modal::Layout(_) | Modal::Prefs(_) | Modal::Sessions(_) | Modal::Pin(_)) => return profile_ui::modal_key(app, k),
         Some(Modal::Avatar(_)) => {
             match k.code {
                 KeyCode::Enter => {
@@ -163,6 +170,19 @@ fn on_mouse(app: &mut App, m: MouseEvent) -> bool {
             if let Some((_, i)) = app.rects.tabs.iter().find(|(r, _)| r.contains(pos)).cloned() {
                 app.set_tab(i);
                 return true;
+            }
+            // Recap stories: tap the left third = back, the right third = next (like the app).
+            if app.tab == 4 && app.recap.mode == app::RecapMode::Stories && !app.recap.slides.is_empty() && m.row >= 2 {
+                let cols = crossterm::terminal::size().map(|(c, _)| c).unwrap_or(0);
+                if cols > 0 {
+                    if m.column < cols / 3 {
+                        app.act(keys::Act::PrevSlide);
+                        return true;
+                    } else if m.column >= cols * 2 / 3 {
+                        app.act(keys::Act::NextSlide);
+                        return true;
+                    }
+                }
             }
             let list = app.rects.list;
             if list.contains(pos) {
@@ -380,5 +400,217 @@ mod tests {
     async fn tiny_terminal_is_handled() {
         let mut a = app("terminal");
         assert!(render(&mut a, 30, 8).contains("too small"));
+    }
+
+    fn recap_app(theme: &str) -> App {
+        let mut a = app(theme);
+        let q = |id: i64, who: &str| json!({"id":id,"content":format!("Invented quote {id} that is long enough to wrap around the card for sure"),"authors":[{"id":1,"name":who,"avatar_url":null}],"date":"2026-03-07","upvotes":9,"downvotes":2});
+        let r = crate::recap::Recap::from_value(&json!({"year":2026,"user":{"id":1,"username":"tester"},
+            "personal":{"quotes_said":7,"said_by_month":[0,1,2,3,4,5,6,7,0,0,0,1],"busiest_month":{"month":8,"count":7},"top_said":q(1,"Ada"),"first_said":q(2,"Ada"),
+            "co_author":{"name":"Bob","count":3,"quotes":[q(3,"Bob")]},"votes_received":{"up":10,"down":2},"quotes_added":4,"top_added":q(4,"Cy"),"comments":5,"replies":2,"comment_likes":3,
+            "top_comment":{"content":"nice one","likes":4,"phrase":q(5,"Ada")},"votes_cast":{"up":20,"down":3},"favourite_author":{"name":"Dee","count":12,"quotes":[]},
+            "active_days":40,"quotes_scrolled":5000,"quotes_opened":10,"quotes_shared":2,"app_days":30,"longest_streak":6,"time_spent":7200,"longest_day":{"day":"2026-03-07","seconds":900},"most_read":{"phrase":q(6,"Ed"),"count":4}},
+            "community":{"quotes":100,"by_month":[1,2,3,4,5,6,7,8,9,10,11,12],"quote_of_the_year":q(7,"Fay"),"most_quoted":{"name":"Fay","count":9,"quotes":[]},
+            "top_adder":{"id":2,"username":"gus","count":8},"top_commenter":{"id":3,"username":"hal","count":6},"most_discussed":{"phrase":q(8,"Ivy"),"count":3},"authors":12,"comments":50,"votes":300,"new_members":2,
+            "most_read":{"phrase":q(9,"Jo"),"count":5},"most_shared":{"phrase":q(10,"Kai"),"count":2}}}));
+        a.recap.slides = crate::recap::build_slides(&r, true);
+        a.recap.year = Some(2026);
+        a.recap.index = Some(crate::recap::Index::from_value(&json!({"featured_year":2026,"years":[2026,2025]})));
+        a.recap.data = Some(r);
+        a.tab = 4;
+        a
+    }
+
+    #[tokio::test]
+    async fn recap_renders_every_slide_and_overview_in_all_themes_and_sizes() {
+        for th in crate::theme::NAMES {
+            for (w, h) in [(40, 10), (60, 20), (100, 30), (160, 50)] {
+                let mut a = recap_app(th);
+                let n = a.recap.slides.len();
+                assert!(n >= 18, "full fixture should give most slides, got {n}");
+                for i in 0..n {
+                    a.recap.goto(i);
+                    render(&mut a, w, h);
+                }
+                a.recap.mode = app::RecapMode::Overview;
+                render(&mut a, w, h);
+                a.pscroll = 999;
+                render(&mut a, w, h);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn recap_keys_navigate_toggle_and_clamp() {
+        let mut a = recap_app("mono");
+        let n = a.recap.slides.len();
+        let press = |a: &mut App, c: KeyCode| on_key(a, KeyEvent::new(c, KeyModifiers::NONE));
+        press(&mut a, KeyCode::Right);
+        press(&mut a, KeyCode::Char('l'));
+        assert_eq!(a.recap.idx, 2);
+        press(&mut a, KeyCode::Left);
+        assert_eq!(a.recap.idx, 1);
+        press(&mut a, KeyCode::End);
+        assert_eq!(a.recap.idx, n - 1);
+        press(&mut a, KeyCode::Right); // stays on the last slide
+        assert_eq!(a.recap.idx, n - 1);
+        press(&mut a, KeyCode::Home);
+        assert_eq!(a.recap.idx, 0);
+        press(&mut a, KeyCode::Left);
+        assert_eq!(a.recap.idx, 0);
+        key(&mut a, 'p');
+        assert!(a.recap.auto);
+        key(&mut a, 'p');
+        assert!(!a.recap.auto);
+        key(&mut a, 'o');
+        assert!(a.recap.mode == app::RecapMode::Overview);
+        let s = render(&mut a, 120, 40);
+        assert!(s.contains("THE GROUP") && s.contains("YOU"));
+        key(&mut a, 'o');
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("Recap 2026"), "{s}");
+    }
+
+    #[tokio::test]
+    async fn recap_empty_states() {
+        let mut a = app("mono");
+        a.tab = 4;
+        // Depends on whether this machine has tokens, so accept the matching empty state.
+        a.recap.index = Some(crate::recap::Index::from_value(&json!({"years":[]})));
+        let s = render(&mut a, 80, 20);
+        let want = if a.client.logged_in() { "No Recaps yet" } else { "Log in to see your Recap" };
+        assert!(s.contains(want), "{s}");
+    }
+
+    fn profile_fixture() -> serde_json::Value {
+        let q = |id: i64| json!({"id":id,"content":format!("Invented profile quote {id} long enough to wrap around the pane width"),"authors":[{"id":1,"name":"Ada","user_id":5}],"date":"2026-02-03","upvotes":3,"downvotes":1,"comment_count":2});
+        json!({"id":5,"username":"tester","bio":"an invented bio","created_at":"2024-01-10 10:00:00","is_admin":0,"original_fiatlinux":1,"author":{"id":1,"name":"Ada"},
+            "pinned":q(1),"most_commented":q(2),"top_quotes":[q(3),q(4)],"recent_quotes":[q(5)],"recently_added":[],
+            "quoted_with":[{"id":2,"name":"Bob","count":9},{"id":3,"name":"Cy","count":2}],
+            "stats":{"quotes_said":12,"quotes_added":5,"comments":4,"commented_quotes":3,"first_quote_date":"2024-01-13","latest_quote_date":"2026-12-01","quotes_per_year":[{"year":2024,"count":3},{"year":2025,"count":9}],"upvotes_received":7,"score_received":6},
+            "layout":{"order":["pinned","stats","quotes","per_year","likes","quoted_with","recap"],"hidden":["recap"],"hidden_tabs":["added"]}})
+    }
+
+    #[tokio::test]
+    async fn profile_renders_sections_in_layout_order_for_all_themes_and_sizes() {
+        for th in crate::theme::NAMES {
+            for (w, h) in [(40, 10), (60, 24), (120, 40)] {
+                let mut a = app(th);
+                a.me = Some(profile_fixture());
+                a.tab = 3;
+                render(&mut a, w, h);
+                a.viewing = Some(profile_fixture());
+                a.ptab = 1;
+                render(&mut a, w, h);
+            }
+        }
+        let mut a = app("mono");
+        a.me = Some(profile_fixture());
+        a.tab = 3;
+        let s = render(&mut a, 120, 120);
+        let at = |x: &str| s.find(x).unwrap_or_else(|| panic!("missing {x}\n{s}"));
+        assert!(at("Pinned quote") < at("Quotes and comments") && at("Quotes and comments") < at(" Top ") && at(" Top ") < at("Quotes said per year"));
+        assert!(s.contains("Invented profile quote 3") && !s.contains("Recap\n"));
+        key(&mut a, 't');
+        assert_eq!(a.ptab, 1);
+        key(&mut a, 't'); // "added" is hidden, so it wraps back to top
+        assert_eq!(a.ptab, 0);
+    }
+
+    #[tokio::test]
+    async fn layout_editor_moves_toggles_and_locks_stats() {
+        let mut a = app("mono");
+        a.me = Some(profile_fixture());
+        a.tab = 3;
+        key(&mut a, 'l');
+        assert!(matches!(a.modal, Some(Modal::Layout(_))));
+        key(&mut a, 'J');
+        key(&mut a, ' ');
+        key(&mut a, 'j');
+        key(&mut a, ' '); // stats is locked: toggling does nothing
+        if let Some(Modal::Layout(e)) = &a.modal {
+            assert_eq!(e.rows[0].0, "stats");
+            assert_eq!(e.rows[1].0, "pinned");
+            assert!(e.rows[0].1, "locked section stays visible");
+        } else {
+            panic!("modal closed");
+        }
+        render(&mut a, 80, 30);
+        on_key(&mut a, KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(a.modal.is_none());
+    }
+
+    #[tokio::test]
+    async fn sessions_modal_and_prefs_modal_render() {
+        let mut a = app("mono");
+        a.tab = 3;
+        a.on_msg(Msg::Sessions(json!({"data":[{"id":1,"app":"phrases","device":"flq","current":true,"ip":"1.1.1.1","last_used_at":"2026-12-19 10:00:00"},{"id":2,"app":"recipes","device":"Firefox\u{1b}[31m"}]})));
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("this device") && s.contains("Firefox") && !s.contains('\u{1b}'));
+        key(&mut a, 'D');
+        assert!(a.prompt.is_some());
+        a.prompt = None;
+        a.modal = None;
+        a.on_msg(Msg::Prefs(json!({"categories":{"comments":true,"recap":false},"push_available":false})));
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("comments") && s.contains("[ ] recap"), "{s}");
+    }
+
+    #[tokio::test]
+    async fn pin_picker_lists_searches_sorts_and_pins() {
+        let mut a = app("mono");
+        let mut me = profile_fixture();
+        me["pinned"] = serde_json::Value::Null;
+        a.me = Some(me);
+        a.tab = 3;
+        a.modal = Some(Modal::Pin(Box::new(PinPicker { all: None, pinned: None, query: String::new(), searching: false, sort: 0, sel: 0 })));
+        assert!(render(&mut a, 100, 30).contains("loading your quotes"));
+        let qs: Vec<Quote> = (1..=8).map(|i| Quote::from_value(&json!({"id":i,"content":format!("pickable quote {i} {}", if i % 2 == 0 { "even" } else { "odd" }),"authors":[{"id":1,"name":"Ada"}],"date":format!("2026-01-0{i}"),"upvotes":i,"downvotes":0,"comment_count":i % 3}))).collect();
+        a.on_msg(Msg::PinList(qs));
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("Search your quotes") && s.contains("Press ⏎ on a quote to pin it") && s.contains("pickable quote 8"), "{s}");
+        key(&mut a, 's'); // Newest
+        key(&mut a, '/');
+        for c in "even".chars() {
+            key(&mut a, c);
+        }
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("4 matches") && !s.contains("pickable quote 7"), "{s}");
+        on_key(&mut a, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)); // stop searching
+        // a nonsense query shows the empty state
+        if let Some(Modal::Pin(p)) = &mut a.modal {
+            p.query = "zebra".into();
+        }
+        assert!(render(&mut a, 100, 30).contains("No matching quotes"));
+        for (w, h) in [(40, 10), (60, 20), (140, 50)] {
+            render(&mut a, w, h);
+        }
+        if let Some(Modal::Pin(p)) = &mut a.modal {
+            p.query.clear();
+            p.pinned = Some(Quote::from_value(&json!({"id":99,"content":"the pinned one"})));
+        }
+        let s = render(&mut a, 100, 30);
+        assert!(s.contains("Pinned now") && s.contains("the pinned one") && s.contains("to pin it instead"), "{s}");
+        on_key(&mut a, KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(a.modal.is_none());
+    }
+
+    #[tokio::test]
+    async fn profile_follows_the_apps_visibility_rules() {
+        let mut a = app("mono");
+        let mut me = profile_fixture();
+        me["author"] = serde_json::Value::Null;
+        me["pending_author_links"] = json!([{"id":4,"name":"Ada"}]);
+        a.me = Some(me);
+        a.tab = 3;
+        let s = render(&mut a, 120, 90);
+        assert!(s.contains("Are you “Ada” in the quotes?"), "{s}");
+        assert!(!s.contains("Pinned quote"), "unlinked + pending suggestion hides the pinned card");
+        // someone else's profile with nothing pinned hides the card; recap card is own-only
+        let mut other = profile_fixture();
+        other["pinned"] = serde_json::Value::Null;
+        a.viewing = Some(other);
+        let s = render(&mut a, 120, 90);
+        assert!(!s.contains("Pinned quote") && !s.contains("Customize profile") && s.contains("Quotes and comments"), "{s}");
     }
 }

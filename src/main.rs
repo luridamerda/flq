@@ -4,6 +4,8 @@ mod cli;
 mod config;
 mod img;
 mod model;
+mod profile;
+mod recap;
 mod theme;
 mod util;
 mod tui;

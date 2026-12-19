@@ -30,7 +30,7 @@ pub enum Msg {
     Voted { id: i64, res: Result<Votes, String>, prev: Votes },
     CVoted { phrase: i64, id: i64, res: Result<Votes, String> },
     Quote(Quote),
-    Recap(Value),
+    Recap(Result<Box<RecapLoaded>, String>),
     Ok(String),
     Err(String),
     Reload,
@@ -38,6 +38,58 @@ pub enum Msg {
     Avatar(String, Option<DynamicImage>),
     Prepared(Result<Box<Prepared>, String>),
     ReloadMe(String),
+    RecapIndex(crate::recap::Index),
+    Profile(Value, bool),
+    PinList(Vec<Quote>),
+    Prefs(Value),
+    Sessions(Value),
+}
+
+pub struct RecapLoaded {
+    pub index: Option<crate::recap::Index>,
+    pub recap: crate::recap::Recap,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RecapMode {
+    Stories,
+    Overview,
+}
+pub enum RecapLoad {
+    Idle,
+    Loading,
+    Failed(String),
+}
+/// Everything the Recap tab needs: what the server has, the built slides and where we are in them.
+pub struct RecapState {
+    pub index: Option<crate::recap::Index>,
+    pub year: Option<i32>,
+    pub data: Option<crate::recap::Recap>,
+    pub slides: Vec<crate::recap::Slide>,
+    pub idx: usize,
+    pub mode: RecapMode,
+    pub auto: bool,
+    /// When the current slide appeared (drives auto-play and its progress bar).
+    pub since: Instant,
+    pub load: RecapLoad,
+}
+/// The app advances a story every 7 seconds.
+pub const SLIDE_SECS: f32 = 7.0;
+impl RecapState {
+    fn new() -> Self {
+        RecapState { index: None, year: None, data: None, slides: vec![], idx: 0, mode: RecapMode::Stories, auto: false, since: Instant::now(), load: RecapLoad::Idle }
+    }
+    pub fn goto(&mut self, i: usize) {
+        let i = i.min(self.slides.len().saturating_sub(1));
+        if i != self.idx {
+            self.idx = i;
+        }
+        self.since = Instant::now();
+    }
+    /// Seconds of the current slide already shown (0..=SLIDE_SECS), for the progress bar.
+    pub fn progress(&self) -> f32 {
+        (self.since.elapsed().as_secs_f32() / SLIDE_SECS).clamp(0.0, 1.0)
+    }
 }
 
 pub struct Item {
@@ -78,6 +130,7 @@ pub enum Filt {
     Replied,
     Hidden,
     Author(String),
+    Creator(String),
 }
 impl Filt {
     pub fn name(&self) -> String {
@@ -88,6 +141,7 @@ impl Filt {
             Filt::Replied => "with replies".into(),
             Filt::Hidden => "hidden".into(),
             Filt::Author(a) => format!("by {a}"),
+            Filt::Creator(a) => format!("added by {a}"),
         }
     }
 }
@@ -102,6 +156,7 @@ pub enum Prompt {
     ConfirmDelete(i64),
     ConfirmDeleteComment(i64, i64),
     ConfirmRemoveAvatar,
+    ConfirmSignOutOthers,
     Bio,
     AvatarPath,
     LoginUser,
@@ -113,6 +168,40 @@ pub enum Modal {
     Help(super::help::HelpState),
     Tour(u8),
     Avatar(Box<Prepared>),
+    Layout(LayoutEdit),
+    Prefs(PrefsEdit),
+    Sessions(SessionsView),
+    Pin(Box<PinPicker>),
+}
+
+/// Section editor: all sections in order with their visibility, then the three quote tabs.
+pub struct LayoutEdit {
+    pub rows: Vec<(&'static str, bool)>,
+    pub tabs: Vec<(&'static str, bool)>,
+    pub sel: usize,
+}
+/// The app's "Pin a quote" page: your quotes, searchable (when > 5) and sortable.
+pub struct PinPicker {
+    pub all: Option<Vec<Quote>>,
+    pub pinned: Option<Quote>,
+    pub query: String,
+    pub searching: bool,
+    pub sort: usize,
+    pub sel: usize,
+}
+impl PinPicker {
+    pub fn list(&self) -> Vec<usize> {
+        crate::profile::pick_list(self.all.as_deref().unwrap_or(&[]), self.pinned.as_ref().map(|q| q.id), &self.query, self.sort)
+    }
+}
+pub struct PrefsEdit {
+    pub items: Vec<(String, bool)>,
+    pub push: bool,
+    pub sel: usize,
+}
+pub struct SessionsView {
+    pub list: Option<Vec<crate::profile::Session>>,
+    pub sel: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -224,8 +313,14 @@ pub struct App {
     pub nsel: ListState,
     pub unread: i64,
     pub me: Option<Value>,
-    pub recap: Option<Value>,
-    pub recap_year: Option<i32>,
+    pub recap: RecapState,
+    /// Someone else's profile (opened with `w` on a quote); `None` = your own.
+    pub viewing: Option<Value>,
+    pub ptab: usize,
+    /// Selected chip in "Often quoted with".
+    pub pchip: usize,
+    /// The opened profile's author is in your mute list.
+    pub viewing_muted: bool,
     pub pscroll: u16,
 
     pub scrolled: u32,
@@ -287,8 +382,11 @@ impl App {
             nsel: ListState::default(),
             unread: 0,
             me: None,
-            recap: None,
-            recap_year: None,
+            recap: RecapState::new(),
+            viewing: None,
+            ptab: 0,
+            pchip: 0,
+            viewing_muted: false,
             pscroll: 0,
             scrolled: 0,
             opened: vec![],
@@ -311,6 +409,12 @@ impl App {
                 self.toast = None;
                 dirty = true;
             }
+        if self.recap.auto && self.tab == 4 && self.recap.mode == RecapMode::Stories && !self.recap.slides.is_empty() {
+            dirty = true; // the progress segment fills smoothly
+            if self.recap.progress() >= 1.0 {
+                self.recap_next();
+            }
+        }
         if self.since_flush.elapsed() >= Duration::from_secs(60) {
             let _ = self.flush_usage();
         }
@@ -355,10 +459,135 @@ impl App {
         }
     }
     pub fn load_me(&self) {
+        if self.recap.index.is_none() && self.client.logged_in() {
+            let c = self.client.clone();
+            spawn_msg(&self.tx, async move {
+                match c.recap_index().await {
+                    Ok(v) => Msg::RecapIndex(crate::recap::Index::from_value(&v)),
+                    Err(e) => Msg::Err(es(e)),
+                }
+            });
+        }
         let c = self.client.clone();
         spawn_msg(&self.tx, async move {
+            // `/me` has only the account; pinned quote, stats and layout live in `/profile/{id}`.
             match c.me().await {
-                Ok(v) => Msg::Me(v),
+                Ok(mut v) => {
+                    if let Some(id) = int(&v["id"])
+                        && let Ok(p) = c.profile(id).await
+                        && let (Some(dst), Some(src)) = (v.as_object_mut(), p.as_object())
+                    {
+                        for (k, x) in src {
+                            dst.entry(k.clone()).or_insert_with(|| x.clone());
+                        }
+                    }
+                    Msg::Me(v)
+                }
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    pub fn sessions_loading(&self) -> SessionsView {
+        SessionsView { list: None, sel: 0 }
+    }
+    pub fn load_sessions(&self) {
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.sessions().await {
+                Ok(v) => Msg::Sessions(v),
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    /// The layout of the profile being shown (yours or the one you opened).
+    pub fn profile_layout(&self) -> crate::profile::Layout {
+        let v = self.viewing.as_ref().or(self.me.as_ref());
+        crate::profile::Layout::from_value(v.map(|v| &v["layout"]).unwrap_or(&Value::Null))
+    }
+    pub fn save_layout(&self, e: &LayoutEdit) {
+        let order: Vec<String> = e.rows.iter().map(|r| r.0.to_string()).collect();
+        let hidden: Vec<String> = e.rows.iter().filter(|r| !r.1).map(|r| r.0.to_string()).collect();
+        let hidden_tabs: Vec<String> = e.tabs.iter().filter(|t| !t.1).map(|t| t.0.to_string()).collect();
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.set_layout(&order, &hidden, &hidden_tabs).await {
+                Ok(_) => Msg::ReloadMe("profile layout saved".into()),
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    pub fn save_prefs(&self, e: &PrefsEdit) {
+        let cats: serde_json::Map<String, Value> = e.items.iter().map(|(k, v)| (k.clone(), Value::Bool(*v))).collect();
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.set_notif_prefs(&cats).await {
+                Ok(_) => Msg::Ok("notification settings saved".into()),
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    pub fn revoke_session(&self, id: i64) {
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.revoke_session(id).await {
+                Ok(_) => match c.sessions().await {
+                    Ok(v) => Msg::Sessions(v),
+                    Err(e) => Msg::Err(es(e)),
+                },
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    pub fn open_profile(&self, uid: i64) {
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.profile(uid).await {
+                Ok(v) => {
+                    let aid = int(&v["author"]["id"]);
+                    let muted = match (aid, c.mutes().await) {
+                        (Some(a), Ok(m)) => m.iter().any(|x| int(&x["id"]) == Some(a) || int(&x["author_id"]) == Some(a)),
+                        _ => false,
+                    };
+                    Msg::Profile(v, muted)
+                }
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    /// The profile being shown (yours, or the one you opened).
+    pub fn shown_profile(&self) -> Option<&Value> {
+        self.viewing.as_ref().or(self.me.as_ref())
+    }
+    /// Quote-tab ids that have data, in layout order (the app hides empty tabs).
+    pub fn profile_tabs(&self) -> Vec<usize> {
+        let Some(v) = self.shown_profile() else { return vec![] };
+        let keys = ["top_quotes", "recent_quotes", "recently_added"];
+        self.profile_layout().tabs().into_iter().filter(|i| v[keys[*i]].as_array().is_some_and(|a| !a.is_empty())).collect()
+    }
+    /// People in "Often quoted with".
+    pub fn quoted_with(&self) -> Vec<Value> {
+        self.shown_profile().and_then(|v| v["quoted_with"].as_array().cloned()).unwrap_or_default()
+    }
+    pub fn load_pin_picker(&mut self) {
+        let Some(me) = self.me.clone() else { return };
+        let Some(aid) = int(&me["author"]["id"]) else {
+            return self.toast("not linked to an author yet — nothing to pin");
+        };
+        let pinned = me["pinned"].is_object().then(|| Quote::from_value(&me["pinned"]));
+        self.modal = Some(Modal::Pin(Box::new(PinPicker { all: None, pinned, query: String::new(), searching: false, sort: 0, sel: 0 })));
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.author_quotes(aid).await {
+                Ok(l) => Msg::PinList(l),
+                Err(e) => Msg::Err(es(e)),
+            }
+        });
+    }
+    pub fn pin_quote(&self, id: Option<i64>) {
+        let c = self.client.clone();
+        spawn_msg(&self.tx, async move {
+            match c.pin(id).await {
+                Ok(_) => Msg::ReloadMe(if id.is_some() { "pinned to your profile".into() } else { "unpinned".into() }),
                 Err(e) => Msg::Err(es(e)),
             }
         });
@@ -372,14 +601,48 @@ impl App {
             }
         });
     }
-    pub fn load_recap(&self, year: Option<i32>) {
+    /// Load a recap: `None` = the featured year (index first). The index is refreshed on every load.
+    pub fn load_recap(&mut self, year: Option<i32>) {
+        self.recap.load = RecapLoad::Loading;
         let c = self.client.clone();
         spawn_msg(&self.tx, async move {
-            match c.recap(year, None).await {
-                Ok(v) => Msg::Recap(v),
-                Err(e) => Msg::Err(format!("recap: {}", es(e))),
+            let res: anyhow::Result<RecapLoaded> = async {
+                let index = crate::recap::Index::from_value(&c.recap_index().await?);
+                // No year published yet ("Your first one arrives in December"): not an error.
+                let Some(y) = year.or(index.default_year()) else { return Ok(RecapLoaded { index: Some(index), recap: crate::recap::Recap::default() }) };
+                let recap = crate::recap::Recap::from_value(&c.recap_year(y, None).await?);
+                Ok(RecapLoaded { index: Some(index), recap: crate::recap::Recap { year: if recap.year == 0 { y } else { recap.year }, ..recap } })
             }
+            .await;
+            Msg::Recap(res.map(Box::new).map_err(es))
         });
+    }
+    /// Step to the previous/next *available* year (newest first in `index.years`).
+    fn recap_year_step(&mut self, older: bool) {
+        let Some(ix) = &self.recap.index else { return };
+        let Some(cur) = self.recap.year else { return };
+        let target = if older { ix.years.iter().copied().filter(|y| *y < cur).max() } else { ix.years.iter().copied().filter(|y| *y > cur).min() };
+        match target {
+            Some(y) => self.load_recap(Some(y)),
+            None => self.toast(if older { "no older recap" } else { "that is the newest recap" }),
+        }
+    }
+    pub fn recap_next(&mut self) {
+        let last = self.recap.slides.len().saturating_sub(1);
+        if self.recap.idx < last {
+            self.recap.goto(self.recap.idx + 1);
+            self.pscroll = 0;
+        } else {
+            self.recap.auto = false; // the last slide stays (no "close" in a TUI)
+        }
+    }
+    pub fn recap_prev(&mut self) {
+        if self.recap.idx > 0 {
+            self.recap.goto(self.recap.idx - 1);
+            self.pscroll = 0;
+        } else {
+            self.recap.goto(0); // restart the first slide, like the app
+        }
     }
     pub fn load_comments(&self, id: i64) {
         let c = self.client.clone();
@@ -467,6 +730,7 @@ impl App {
                     Filt::Replied => it.q.comments > 0,
                     Filt::Hidden => it.q.hidden,
                     Filt::Author(n) => it.q.authors.iter().any(|a| &a.name == n),
+                    Filt::Creator(n) => it.q.creator.as_ref() == Some(n),
                 }
             })
             .collect();
@@ -579,6 +843,34 @@ impl App {
                 }
             }
             Msg::Unread(u) => self.unread = u,
+            Msg::RecapIndex(i) => self.recap.index = Some(i),
+            Msg::PinList(l) => {
+                if let Some(Modal::Pin(p)) = &mut self.modal {
+                    p.all = Some(l);
+                }
+            }
+            Msg::Profile(v, muted) => {
+                self.viewing = Some(v);
+                self.viewing_muted = muted;
+                self.pchip = 0;
+                self.ptab = 0;
+                self.pscroll = 0;
+                self.tab = 3;
+            }
+            Msg::Prefs(v) => {
+                let (items, push) = crate::profile::prefs(&v);
+                self.modal = Some(Modal::Prefs(PrefsEdit { items, push, sel: 0 }));
+            }
+            Msg::Sessions(v) => {
+                let list = crate::profile::Session::list(&v);
+                match &mut self.modal {
+                    Some(Modal::Sessions(sv)) => {
+                        sv.sel = sv.sel.min(list.len().saturating_sub(1));
+                        sv.list = Some(list);
+                    }
+                    _ => self.modal = Some(Modal::Sessions(SessionsView { list: Some(list), sel: 0 })),
+                }
+            }
             Msg::Comments(id, v) => {
                 if self.cur().map(|q| q.id) == Some(id) {
                     self.csel = if v.is_empty() { None } else { self.csel.map(|c| c.min(v.len() - 1)) };
@@ -612,9 +904,28 @@ impl App {
                     self.open_current();
                 }
             }
-            Msg::Recap(v) => {
-                self.recap_year = int(&v["year"]).map(|y| y as i32);
-                self.recap = Some(v);
+            Msg::Recap(Ok(l)) => {
+                if l.index.is_some() {
+                    self.recap.index = l.index;
+                }
+                if l.recap.year == 0 {
+                    self.recap.year = None;
+                    self.recap.data = None;
+                    self.recap.slides.clear();
+                    self.recap.load = RecapLoad::Idle;
+                    return;
+                }
+                self.recap.year = Some(l.recap.year);
+                self.recap.slides = crate::recap::build_slides(&l.recap, true);
+                self.recap.data = Some(l.recap);
+                self.recap.idx = 0;
+                self.recap.since = Instant::now();
+                self.recap.load = RecapLoad::Idle;
+                self.pscroll = 0;
+            }
+            Msg::Recap(Err(e)) => {
+                self.recap.load = RecapLoad::Failed(e.clone());
+                self.toast_err(format!("recap: {e}"));
             }
             Msg::Ok(s) => self.toast(s),
             Msg::Err(s) => self.toast_err(s),
@@ -768,9 +1079,16 @@ impl App {
             PageUp => self.step(-10),
             HalfDown => self.step(5),
             HalfUp => self.step(-5),
+            Top if self.tab == 4 && self.recap.mode == RecapMode::Stories => self.act(FirstSlide),
+            Bottom if self.tab == 4 && self.recap.mode == RecapMode::Stories => self.act(LastSlide),
             Top => self.step(isize::MIN / 2),
             Bottom => self.step(isize::MAX / 2),
-            Reload => self.load_all(),
+            Reload => {
+                if self.tab == 4 && self.client.logged_in() {
+                    self.load_recap(self.recap.year);
+                }
+                self.load_all()
+            }
             Redraw => self.redraw_all = true,
             Login => self.prompt = Some((Prompt::LoginUser, String::new())),
             Logout => {
@@ -987,15 +1305,182 @@ impl App {
                 }
             }
             RemoveAvatar => self.prompt = Some((Prompt::ConfirmRemoveAvatar, String::new())),
-            PrevYear => self.load_recap(self.recap_year.map(|y| y - 1)),
-            NextYear => self.load_recap(self.recap_year.map(|y| y + 1)),
+            PinQuote => {
+                let Some(q) = self.cur().map(|q| q.id) else { return };
+                if !self.client.logged_in() {
+                    return self.toast_err("log in first (L)");
+                }
+                let pinned = self.me.as_ref().and_then(|m| int(&m["pinned"]["id"]));
+                let target = if pinned == Some(q) { None } else { Some(q) };
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.pin(target).await {
+                        Ok(_) => Msg::ReloadMe(if target.is_some() { "pinned to your profile".into() } else { "unpinned".into() }),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+            }
+            Unpin => {
+                if self.viewing.is_some() || self.me.as_ref().is_none_or(|m| m["pinned"].is_null()) {
+                    return self.toast("nothing pinned");
+                }
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.pin(None).await {
+                        Ok(_) => Msg::ReloadMe("unpinned".into()),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+            }
+            OpenProfile => {
+                let uid = self.cur().and_then(|q| q.authors.iter().find_map(|a| a.user_id));
+                let Some(uid) = uid else { return self.toast("this author has no user account") };
+                if Some(uid) == self.my_id() {
+                    self.viewing = None;
+                    return self.set_tab(3);
+                }
+                self.open_profile(uid);
+            }
+            CloseProfile => {
+                if self.viewing.take().is_some() {
+                    self.viewing_muted = false;
+                    self.pchip = 0;
+                    self.ptab = 0;
+                    self.pscroll = 0;
+                }
+            }
+            ProfileTab => {
+                let n = self.profile_layout().tabs();
+                let pos = n.iter().position(|t| *t == self.ptab).unwrap_or(0);
+                self.ptab = n[(pos + 1) % n.len()];
+            }
+            EditLayout => {
+                if self.viewing.is_some() || self.me.is_none() {
+                    return self.toast("only your own profile can be customised");
+                }
+                let l = self.profile_layout();
+                self.modal = Some(Modal::Layout(LayoutEdit {
+                    rows: l.order.iter().map(|s| (*s, !l.hidden.contains(s))).collect(),
+                    tabs: crate::profile::QTABS.iter().map(|t| (t.0, !l.hidden_tabs.contains(&t.0))).collect(),
+                    sel: 0,
+                }));
+            }
+            NotifPrefs => {
+                if !self.client.logged_in() {
+                    return self.toast_err("log in first (L)");
+                }
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.notif_prefs().await {
+                        Ok(v) => Msg::Prefs(v),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+            }
+            SessionsView => {
+                if !self.client.logged_in() {
+                    return self.toast_err("log in first (L)");
+                }
+                self.modal = Some(Modal::Sessions(self.sessions_loading()));
+                self.load_sessions();
+            }
+            PinPick => {
+                if self.viewing.is_some() {
+                    return self.toast("you can only pin on your own profile");
+                }
+                self.load_pin_picker();
+            }
+            ShowSaid | ShowAdded => {
+                let Some(v) = self.shown_profile().cloned() else { return };
+                let f = if a == ShowSaid {
+                    text(&v["author"]["name"]).map(Filt::Author)
+                } else {
+                    text(&v["username"]).map(Filt::Creator)
+                };
+                match f {
+                    Some(f) => {
+                        self.filt = f;
+                        self.query.clear();
+                        self.rebuild_view(None);
+                        self.tab = 0;
+                    }
+                    None => self.toast("not linked to an author yet"),
+                }
+            }
+            ChipNext => self.pchip = (self.pchip + 1).min(self.quoted_with().len().saturating_sub(1)),
+            ChipPrev => self.pchip = self.pchip.saturating_sub(1),
+            OpenChip => {
+                let list = self.quoted_with();
+                let Some(x) = list.get(self.pchip) else { return };
+                if let Some(uid) = int(&x["user_id"]) {
+                    if Some(uid) == self.my_id() {
+                        self.viewing = None;
+                    } else {
+                        self.open_profile(uid);
+                    }
+                } else if let Some(n) = text(&x["name"]) {
+                    self.filt = Filt::Author(n);
+                    self.query.clear();
+                    self.rebuild_view(None);
+                    self.tab = 0;
+                }
+            }
+            LinkYes | LinkNo => {
+                let Some(id) = self.me.as_ref().and_then(|m| m["pending_author_links"][0]["id"].as_i64()) else { return };
+                if self.viewing.is_some() {
+                    return;
+                }
+                let accept = a == LinkYes;
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.respond_author_link(id, accept).await {
+                        Ok(_) => Msg::ReloadMe(if accept { "linked — your quotes now count as yours".into() } else { "ok, not linked".into() }),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+            }
+            UnmuteProfile => {
+                let Some(id) = self.viewing.as_ref().and_then(|v| int(&v["author"]["id"])) else { return };
+                if !self.viewing_muted {
+                    return;
+                }
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.set_mute(id, false).await {
+                        Ok(_) => Msg::Ok("unmuted".into()),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+                self.viewing_muted = false;
+            }
+            PrevYear => self.recap_year_step(true),
+            NextYear => self.recap_year_step(false),
+            NextSlide => self.recap_next(),
+            PrevSlide => self.recap_prev(),
+            FirstSlide => {
+                self.recap.goto(0);
+                self.pscroll = 0;
+            }
+            LastSlide => {
+                self.recap.goto(usize::MAX);
+                self.pscroll = 0;
+            }
+            AutoPlay => {
+                self.recap.auto = !self.recap.auto;
+                self.recap.since = Instant::now();
+                self.toast(if self.recap.auto { "auto-play on (7 s a slide)" } else { "auto-play off" });
+            }
+            ToggleOverview => {
+                self.recap.mode = if self.recap.mode == RecapMode::Stories { RecapMode::Overview } else { RecapMode::Stories };
+                self.pscroll = 0;
+            }
         }
     }
 
     pub fn set_tab(&mut self, t: usize) {
         self.tab = t;
         self.pscroll = 0;
-        if t == 4 && self.recap.is_none() && self.client.logged_in() {
+        if t == 4 && self.recap.data.is_none() && self.client.logged_in() && !matches!(self.recap.load, RecapLoad::Loading) {
             self.load_recap(None);
         }
         if t == 2 && self.client.logged_in() {
@@ -1083,6 +1568,19 @@ impl App {
                     spawn_msg(&self.tx, async move {
                         match c.delete_comment(id).await {
                             Ok(_) => Msg::ReloadComments(phrase),
+                            Err(e) => Msg::Err(es(e)),
+                        }
+                    });
+                }
+            }
+            Prompt::ConfirmSignOutOthers => {
+                if text.eq_ignore_ascii_case("y") {
+                    spawn_msg(&self.tx, async move {
+                        match c.revoke_other_sessions().await {
+                            Ok(_) => match c.sessions().await {
+                                Ok(v) => Msg::Sessions(v),
+                                Err(e) => Msg::Err(es(e)),
+                            },
                             Err(e) => Msg::Err(es(e)),
                         }
                     });

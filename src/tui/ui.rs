@@ -12,7 +12,6 @@ use ratatui::{
     widgets::*,
 };
 use ratatui_image::StatefulImage;
-use serde_json::Value;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 pub fn centered(area: Rect, w: u16, h: u16) -> Rect {
@@ -38,7 +37,7 @@ pub fn trunc(s: &str, w: usize) -> String {
     out.push('…');
     out
 }
-fn wrap(s: &str, w: usize) -> Vec<String> {
+pub(super) fn wrap(s: &str, w: usize) -> Vec<String> {
     if w == 0 {
         return vec![];
     }
@@ -52,11 +51,11 @@ fn wrap(s: &str, w: usize) -> Vec<String> {
     }
     out
 }
-fn spinner(app: &App) -> &'static str {
+pub(super) fn spinner(app: &App) -> &'static str {
     const F: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
     F[(app.started.elapsed().as_millis() / 80) as usize % F.len()]
 }
-fn nc(name: &str) -> Color {
+pub(super) fn nc(name: &str) -> Color {
     let (r, g, b) = name_color(name);
     Color::Rgb(r, g, b)
 }
@@ -70,7 +69,7 @@ fn avatar_lines(imgs: &mut Imgs, url: Option<&str>, name: &str, cols: u16, rows:
     badge_lines(name, cols, rows)
 }
 
-fn draw_avatar(f: &mut Frame, app: &mut App, area: Rect, url: Option<&str>, name: &str) {
+pub(super) fn draw_avatar(f: &mut Frame, app: &mut App, area: Rect, url: Option<&str>, name: &str) {
     if area.width == 0 || area.height == 0 {
         return;
     }
@@ -133,6 +132,10 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         Some(Modal::Tour(s)) => {
             help::draw_tour(f, app, s);
             app.modal = Some(Modal::Tour(s));
+        }
+        Some(m @ (Modal::Layout(_) | Modal::Prefs(_) | Modal::Sessions(_) | Modal::Pin(_))) => {
+            super::profile_ui::draw_modal(f, app, &m);
+            app.modal = Some(m);
         }
         Some(Modal::Avatar(p)) => {
             draw_avatar_confirm(f, app, &p);
@@ -199,6 +202,7 @@ fn prompt_label(p: &Prompt) -> &'static str {
         Prompt::ConfirmDelete(_) => "delete this quote? type y",
         Prompt::ConfirmDeleteComment(..) => "delete this comment? type y",
         Prompt::ConfirmRemoveAvatar => "remove your picture? type y",
+        Prompt::ConfirmSignOutOthers => "sign out every other device? type y",
         Prompt::Bio => "bio",
         Prompt::AvatarPath => "picture file (Tab completes)",
         Prompt::LoginUser => "username or email",
@@ -291,10 +295,10 @@ fn scrollbar(f: &mut Frame, area: Rect, total: usize, pos: usize, t: &Theme) {
     f.render_stateful_widget(sb, area.inner(Margin::new(0, 1)), &mut st);
 }
 
-fn block<'a>(t: &Theme, title: Line<'a>) -> Block<'a> {
+pub(super) fn block<'a>(t: &Theme, title: Line<'a>) -> Block<'a> {
     Block::bordered().border_type(BorderType::Rounded).border_style(t.border()).title(title)
 }
-fn empty_state(f: &mut Frame, t: &Theme, area: Rect, icon: &str, msg: &str, sub: &str) {
+pub(super) fn empty_state(f: &mut Frame, t: &Theme, area: Rect, icon: &str, msg: &str, sub: &str) {
     let lines = vec![Line::from(Span::styled(icon.to_string(), t.accent())).centered(), Line::raw(""), Line::from(Span::styled(msg.to_string(), t.base())).centered(), Line::from(Span::styled(sub.to_string(), t.dim())).centered()];
     let r = centered(area, area.width.saturating_sub(2), 4);
     f.render_widget(Paragraph::new(lines), r);
@@ -606,107 +610,11 @@ fn draw_notifs(f: &mut Frame, app: &mut App, body: Rect) {
 // ------------------------------------------------------------------ profile / recap
 
 fn draw_profile(f: &mut Frame, app: &mut App, body: Rect) {
-    let t = app.theme.clone();
-    let blk = block(&t, Line::from(vec![Span::styled(" Profile ", t.bold())]));
-    let inner = blk.inner(body);
-    f.render_widget(blk, body);
-    let Some(me) = app.me.clone() else {
-        empty_state(f, &t, inner, "☺", if app.client.logged_in() { "loading your profile…" } else { "log in to see your profile" }, "press L");
-        return;
-    };
-    let name = text(&me["username"]).unwrap_or_default();
-    let url = abs_url(&me["avatar_url"]);
-    let wide = inner.width >= 70;
-    let (aw, ah) = if wide { (26u16, 13u16) } else { (12, 6) };
-    let [left, right] = if wide { Layout::horizontal([Constraint::Length(aw + 4), Constraint::Min(20)]).areas(inner) } else { Layout::vertical([Constraint::Length(ah + 1), Constraint::Min(5)]).areas(inner) };
-    let ar = Rect::new(left.x + 2, left.y + 1, aw.min(left.width.saturating_sub(2)), ah.min(left.height.saturating_sub(1)));
-    draw_avatar(f, app, ar, url.as_deref(), &name);
-    let cap = if url.is_some() { "⏎ v view · u replace · x remove" } else { "no picture yet — press u to upload" };
-    if wide && left.height > ah + 2 {
-        f.render_widget(Paragraph::new(Span::styled(cap, t.dim())), Rect::new(left.x + 2, ar.bottom(), left.width.saturating_sub(2), 1));
-    }
-    let mut lines: Vec<Line> = vec![Line::from(vec![Span::styled(format!("@{name}"), Style::new().fg(nc(&name)).bold())])];
-    if me["is_admin"].as_bool().unwrap_or(false) || int(&me["is_admin"]) == Some(1) {
-        lines[0].spans.push(Span::styled("  admin ", Style::new().fg(t.chip_fg).bg(t.accent2)));
-    }
-    if let Some(c) = text(&me["created_at"]) {
-        lines.push(Line::from(Span::styled(format!("member since {}", c.split(' ').next().unwrap_or(&c)), t.dim())));
-    }
-    lines.push(Line::raw(""));
-    match text(&me["bio"]) {
-        Some(b) => lines.extend(wrap(&b, right.width.saturating_sub(4) as usize).into_iter().map(|l| Line::from(Span::styled(l, t.base())))),
-        None => lines.push(Line::from(Span::styled("no bio — press b to write one", t.dim()))),
-    }
-    lines.push(Line::raw(""));
-    if let Some(st) = me["stats"].as_object() {
-        let maxv = st.values().filter_map(int).max().unwrap_or(1).max(1);
-        for (k, v) in st {
-            let Some(n) = int(v) else {
-                if let Some(s) = v.as_str() {
-                    lines.push(Line::from(vec![Span::styled(format!("{:<22}", k.replace('_', " ")), t.dim()), Span::styled(s.to_string(), t.base())]));
-                }
-                continue;
-            };
-            let fill = ((n as f64 / maxv as f64) * 14.0).round() as usize;
-            lines.push(Line::from(vec![
-                Span::styled(format!("{:<22}", k.replace('_', " ")), t.dim()),
-                Span::styled(format!("{n:>5} "), t.bold()),
-                Span::styled("▰".repeat(fill), Style::new().fg(t.accent)),
-                Span::styled("▱".repeat(14 - fill.min(14)), t.border()),
-            ]));
-        }
-    }
-    f.render_widget(Paragraph::new(lines).scroll((app.pscroll, 0)), right.inner(Margin::new(2, 1)));
+    super::profile_ui::draw(f, app, body);
 }
 
-fn flatten(v: &Value, indent: usize, t: &Theme, out: &mut Vec<Line<'static>>) {
-    let pad = " ".repeat(indent);
-    let Value::Object(m) = v else {
-        out.push(Line::from(Span::styled(format!("{pad}{v}"), t.base())));
-        return;
-    };
-    for (k, val) in m {
-        let key = k.replace('_', " ");
-        match val {
-            Value::Null => {}
-            Value::Object(_) => {
-                out.push(Line::raw(""));
-                out.push(Line::from(Span::styled(format!("{pad}{}", key.to_uppercase()), Style::new().fg(t.accent).bold())));
-                flatten(val, indent + 2, t, out);
-            }
-            Value::Array(a) if a.iter().any(|x| x.is_object()) => {
-                out.push(Line::from(Span::styled(format!("{pad}{key} ({})", a.len()), Style::new().fg(t.accent2).bold())));
-                for x in a.iter().take(10) {
-                    flatten(x, indent + 2, t, out);
-                    out.push(Line::raw(""));
-                }
-            }
-            other => {
-                let s = match other {
-                    Value::String(s) => clean(s),
-                    Value::Array(a) => a.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", "),
-                    x => x.to_string(),
-                };
-                out.push(Line::from(vec![Span::styled(format!("{pad}{key:<22}"), t.dim()), Span::styled(s, t.base())]));
-            }
-        }
-    }
-}
 fn draw_recap(f: &mut Frame, app: &mut App, body: Rect) {
-    let t = app.theme.clone();
-    let year = app.recap_year.map(|y| format!(" {y} ")).unwrap_or_default();
-    let blk = block(&t, Line::from(vec![Span::styled(" Recap ", t.bold()), Span::styled(year, Style::new().fg(t.accent2)), Span::styled(" [ ] change year ", t.dim())]));
-    let inner = blk.inner(body);
-    f.render_widget(blk, body);
-    let Some(v) = &app.recap else {
-        empty_state(f, &t, inner, "✦", if app.client.logged_in() { "loading your recap…" } else { "log in to see your recap" }, "press L");
-        return;
-    };
-    let mut lines = vec![];
-    flatten(v, 0, &t, &mut lines);
-    let max = lines.len().saturating_sub(inner.height as usize);
-    app.pscroll = (app.pscroll as usize).min(max) as u16;
-    f.render_widget(Paragraph::new(lines).scroll((app.pscroll, 0)), inner.inner(Margin::new(2, 0)));
+    super::recap_ui::draw(f, app, body);
 }
 
 // ------------------------------------------------------------------ avatar upload confirm

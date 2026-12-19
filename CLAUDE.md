@@ -4,6 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `flq` is a Rust CLI + Ratatui TUI client for https://quotes.fiatlinux.it. There is no public API documentation: the API was reverse-engineered from the site's Flutter web bundle (`main.dart.js`), so the server is the source of truth, not any spec.
 
+## Versioning
+
+SemVer with a Keep-a-Changelog `CHANGELOG.md`; rules (what is a breaking change, release steps, commit style) are in `VERSIONING.md`. Add a line under `[Unreleased]` for every user-visible change.
+
 ## Commands
 
 ```sh
@@ -33,6 +37,8 @@ Env overrides: `FLQ_DATA_DIR` (queue/avatar cache dir; tests set it), `XDG_CONFI
 
 - Logged out, `getPhrases` returns only a 50-quote preview (`locked: true`, `total_all` has the real count). The CLI/TUI surface this.
 - Avatar upload (`POST /me/avatar`, multipart field `avatar`) currently answers `400 Send the picture as the multipart field 'avatar'` for every request, including curl and the web app's exact request shape; it works from the Android app. Unresolved and apparently server-side — don't spend time "fixing" the client multipart code without new evidence (e.g. a capture of Android's request). Files over ~4 MB get a 413 from nginx.
+- `GET /recap` is only the **index** (`{featured_year, years}`); the data is `GET /recap/{year}`. The app shows it as ~20 "stories"; `recap.rs` (`build_slides`) mirrors the app's slide order/conditions and `tui/recap_ui.rs` draws stories + an Overview page. Many stats are absent for some accounts, so every field stays optional.
+- Profile: `GET /profile/{id}` (and `/me`) carry `pinned`, `top_quotes`/`recent_quotes`/`recently_added`, `most_commented`, `quoted_with`, `stats`, and the user's `layout` (`order`/`hidden`/`hidden_tabs`, saved with `PUT /me/profileLayout`; ids in `profile.rs`). Pin = `PUT /me/pin {phrase_id}` (null unpins). Notification prefs = `GET`/`PUT /me/notificationPrefs` (the PUT body is the bare `{category: bool}` map, not wrapped). **Sessions live on the auth base**: `GET /me/sessions`, `DELETE /sessions/{id}`, `DELETE /me/sessions` (others). Pin, layout and prefs were verified live by round-tripping your own values.
 - No per-quote deep links exist (`o` opens the site root).
 
 ## Testing notes

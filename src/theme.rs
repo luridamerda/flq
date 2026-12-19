@@ -15,6 +15,8 @@ pub struct Theme {
     pub border: Color,
     pub sel_bg: Color,
     pub chip_fg: Color,
+    /// Per-slide colour cycle for the Recap stories (the app rotates through 7 tones).
+    pub recap: [Color; 7],
 }
 
 pub const NAMES: [&str; 4] = ["terminal", "purple", "light", "mono"];
@@ -36,6 +38,7 @@ impl Theme {
                 border: Color::DarkGray,
                 sel_bg: Color::Indexed(8),
                 chip_fg: Color::Black,
+                recap: [Color::Magenta, Color::Cyan, Color::Yellow, Color::Green, Color::Blue, Color::Red, Color::LightMagenta],
             },
             // The web/Android app's dark purple (#2D2731) with Material-style tones.
             "purple" => Theme {
@@ -51,6 +54,7 @@ impl Theme {
                 border: Color::Rgb(0x57, 0x4F, 0x5E),
                 sel_bg: Color::Rgb(0x4A, 0x44, 0x58),
                 chip_fg: Color::Rgb(0x38, 0x1E, 0x72),
+                recap: [Color::Rgb(0xD0, 0xBC, 0xFF), Color::Rgb(0xEF, 0xB8, 0xC8), Color::Rgb(0x81, 0xC9, 0x95), Color::Rgb(0xFF, 0xD5, 0x80), Color::Rgb(0x8A, 0xB4, 0xF8), Color::Rgb(0xF2, 0xB8, 0xB5), Color::Rgb(0x9A, 0xDB, 0xD8)],
             },
             "light" => Theme {
                 name: "light",
@@ -65,6 +69,7 @@ impl Theme {
                 border: Color::Rgb(0xCA, 0xC4, 0xD0),
                 sel_bg: Color::Rgb(0xE8, 0xDE, 0xF8),
                 chip_fg: Color::Rgb(0xFF, 0xFF, 0xFF),
+                recap: [Color::Rgb(0x67, 0x50, 0xA4), Color::Rgb(0x7D, 0x52, 0x60), Color::Rgb(0x1B, 0x7F, 0x3B), Color::Rgb(0x9A, 0x6B, 0x00), Color::Rgb(0x1A, 0x5F, 0xB4), Color::Rgb(0xB3, 0x26, 0x1E), Color::Rgb(0x00, 0x69, 0x6B)],
             },
             _ => Theme {
                 name: "mono",
@@ -79,12 +84,17 @@ impl Theme {
                 border: Color::DarkGray,
                 sel_bg: Color::DarkGray,
                 chip_fg: Color::Reset,
+                recap: [Color::Reset; 7],
             },
         }
     }
     pub fn next(&self) -> Theme {
         let i = NAMES.iter().position(|n| *n == self.name).unwrap_or(0);
         Theme::by_name(NAMES[(i + 1) % NAMES.len()])
+    }
+    /// Colour of slide `i` (cycles through the seven tones).
+    pub fn slide_color(&self, i: usize) -> Color {
+        self.recap[i % 7]
     }
     pub fn base(&self) -> Style {
         let s = Style::new().fg(self.fg);
