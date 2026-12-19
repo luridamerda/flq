@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="985" height="486" viewBox="0 0 985 486" font-family="'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="14">
+<rect width="985" height="486" rx="12" fill="#2d2731"/>
+<rect width="985" height="34" rx="12" fill="#221d26"/><rect y="20" width="985" height="14" fill="#221d26"/>
+<circle cx="22" cy="17" r="6" fill="#ff5f56"/><circle cx="42" cy="17" r="6" fill="#ffbd2e"/><circle cx="62" cy="17" r="6" fill="#27c93f"/>
+<text x="492" y="22" fill="#8d8594" font-size="12" text-anchor="middle">flq</text>
+<rect x="22.0" y="46" width="58.8" height="19" fill="#d0bcff"/>
+<rect x="89.2" y="46" width="84.0" height="19" fill="#d0bcff"/>
+<rect x="30.4" y="84" width="378.0" height="19" fill="#4a4458"/>
+<rect x="433.6" y="84" width="67.2" height="19" fill="#6acb4d"/>
+<rect x="30.4" y="103" width="378.0" height="19" fill="#4a4458"/>
+<rect x="433.6" y="103" width="67.2" height="19" fill="#6acb4d"/>
+<rect x="433.6" y="122" width="67.2" height="19" fill="#6acb4d"/>
+<rect x="509.2" y="122" width="42.0" height="19" fill="#81c995"/>
+<rect x="433.6" y="141" width="67.2" height="19" fill="#6acb4d"/>
+<rect x="450.4" y="274" width="33.6" height="19" fill="#4d51cb"/>
+<rect x="450.4" y="293" width="33.6" height="19" fill="#4d51cb"/>
+<rect x="484.0" y="331" width="33.6" height="19" fill="#4dcb8e"/>
+<rect x="484.0" y="350" width="33.6" height="19" fill="#4dcb8e"/>
+<rect x="450.4" y="388" width="33.6" height="19" fill="#4dcb53"/>
+<rect x="450.4" y="407" width="33.6" height="19" fill="#4dcb53"/>
+<text x="22.0" y="60" fill="#381e72" font-weight="bold" textLength="58.8" lengthAdjust="spacing" xml:space="preserve"> ❝ flq </text>
+<text x="89.2" y="60" fill="#381e72" font-weight="bold" textLength="84.0" lengthAdjust="spacing" xml:space="preserve"> 1 Quotes </text>
+<text x="181.6" y="60" fill="#9a93a1" textLength="92.4" lengthAdjust="spacing" xml:space="preserve"> 2 Authors </text>
+<text x="282.4" y="60" fill="#9a93a1" textLength="142.8" lengthAdjust="spacing" xml:space="preserve"> 3 Notifications </text>
+<text x="433.6" y="60" fill="#9a93a1" textLength="92.4" lengthAdjust="spacing" xml:space="preserve"> 4 Profile </text>
+<text x="534.4" y="60" fill="#9a93a1" textLength="75.6" lengthAdjust="spacing" xml:space="preserve"> 5 Recap </text>
+<text x="878.8" y="60" fill="#9a93a1" textLength="84.0" lengthAdjust="spacing" xml:space="preserve">logged in </text>
+<text x="22.0" y="79" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">╭</text>
+<text x="30.4" y="79" fill="#e6e0e9" font-weight="bold" textLength="67.2" lengthAdjust="spacing" xml:space="preserve"> Quotes </text>
+<text x="97.6" y="79" fill="#9a93a1" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">7 </text>
+<text x="114.4" y="79" fill="#574f5e" textLength="310.8" lengthAdjust="spacing" xml:space="preserve">───────────────────────────────────╮╭</text>
+<text x="425.2" y="79" fill="#d0bcff" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> ❝ </text>
+<text x="450.4" y="79" fill="#9a93a1" textLength="25.2" lengthAdjust="spacing" xml:space="preserve">#7 </text>
+<text x="475.6" y="79" fill="#574f5e" textLength="487.2" lengthAdjust="spacing" xml:space="preserve">─────────────────────────────────────────────────────────╮</text>
+<text x="22.0" y="98" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="98" fill="#81c995" font-weight="bold" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">▌  +9</text>
+<text x="89.2" y="98" fill="#d0bcff" font-weight="bold" textLength="50.4" lengthAdjust="spacing" xml:space="preserve">██████</text>
+<text x="139.6" y="98" fill="#9a93a1" font-weight="bold" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-12-14</text>
+<text x="374.8" y="98" fill="#efb8c8" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">✉ 3 </text>
+<text x="408.4" y="98" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="98" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="509.2" y="98" fill="#d0bcff" font-weight="bold" textLength="50.4" lengthAdjust="spacing" xml:space="preserve">██████</text>
+<text x="954.4" y="98" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="117" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="117" fill="#e6e0e9" font-weight="bold" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Non è che non voglio partire, è che …  </text>
+<text x="408.4" y="117" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="117" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="509.2" y="117" fill="#9a93a1" textLength="344.4" lengthAdjust="spacing" xml:space="preserve">2026-12-14 · davanti al rifugio, ore 6:40</text>
+<text x="954.4" y="117" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="136" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="136" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">  +6</text>
+<text x="89.2" y="136" fill="#d0bcff" font-weight="bold" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">█████</text>
+<text x="131.2" y="136" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-12-11</text>
+<text x="374.8" y="136" fill="#efb8c8" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">✉ 1 </text>
+<text x="408.4" y="136" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="136" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="433.6" y="136" fill="#000000" font-weight="bold" textLength="67.2" lengthAdjust="spacing" xml:space="preserve">   ▒    </text>
+<text x="509.2" y="136" fill="#381e72" font-weight="bold" textLength="42.0" lengthAdjust="spacing" xml:space="preserve"> ▲ 9 </text>
+<text x="559.6" y="136" fill="#f2b8b5" textLength="42.0" lengthAdjust="spacing" xml:space="preserve"> ▼ 0 </text>
+<text x="954.4" y="136" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="155" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="155" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Se il piano è sbagliato lo chiamiamo…  </text>
+<text x="408.4" y="155" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="155" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="509.2" y="155" fill="#9a93a1" textLength="109.2" lengthAdjust="spacing" xml:space="preserve">by ████ · ✉ 3</text>
+<text x="954.4" y="155" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="174" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="174" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve"> +12</text>
+<text x="89.2" y="174" fill="#d0bcff" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">████</text>
+<text x="122.8" y="174" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-12-09</text>
+<text x="374.8" y="174" fill="#efb8c8" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">✉ 5 </text>
+<text x="408.4" y="174" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="174" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="954.4" y="174" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="193" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="193" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Il caffè non risolve i problemi, ma …  </text>
+<text x="408.4" y="193" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="193" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="433.6" y="193" fill="#d0bcff" font-weight="bold" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">“ </text>
+<text x="450.4" y="193" fill="#e6e0e9" font-weight="bold" textLength="462.0" lengthAdjust="spacing" xml:space="preserve">Non è che non voglio partire, è che il mio zaino ha già</text>
+<text x="937.6" y="193" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="193" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="212" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="212" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">  +4</text>
+<text x="89.2" y="212" fill="#d0bcff" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">████</text>
+<text x="122.8" y="212" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-12-02</text>
+<text x="408.4" y="212" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="212" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="450.4" y="212" fill="#e6e0e9" font-weight="bold" textLength="210.0" lengthAdjust="spacing" xml:space="preserve">deciso di restare a casa.</text>
+<text x="660.4" y="212" fill="#d0bcff" font-weight="bold" textLength="16.8" lengthAdjust="spacing" xml:space="preserve"> ”</text>
+<text x="937.6" y="212" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="212" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="231" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="231" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Ho letto il manuale. Adesso capisco …  </text>
+<text x="408.4" y="231" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="231" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="937.6" y="231" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="231" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="250" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="250" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">  +7</text>
+<text x="89.2" y="250" fill="#d0bcff" font-weight="bold" textLength="50.4" lengthAdjust="spacing" xml:space="preserve">██████</text>
+<text x="139.6" y="250" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-11-28</text>
+<text x="374.8" y="250" fill="#efb8c8" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">✉ 2 </text>
+<text x="408.4" y="250" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="250" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="433.6" y="250" fill="#574f5e" textLength="25.2" lengthAdjust="spacing" xml:space="preserve">── </text>
+<text x="458.8" y="250" fill="#9a93a1" textLength="84.0" lengthAdjust="spacing" xml:space="preserve">3 comments</text>
+<text x="542.8" y="250" fill="#574f5e" textLength="117.6" lengthAdjust="spacing" xml:space="preserve"> ─────────────</text>
+<text x="937.6" y="250" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="250" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="269" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="269" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      La mappa dice sentiero. Il sentiero …  </text>
+<text x="408.4" y="269" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="269" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="937.6" y="269" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="269" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="288" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="288" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">  +3</text>
+<text x="89.2" y="288" fill="#d0bcff" font-weight="bold" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">█████</text>
+<text x="131.2" y="288" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-11-20</text>
+<text x="408.4" y="288" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="288" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="492.4" y="288" fill="#4d51cb" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">████</text>
+<text x="526.0" y="288" fill="#9a93a1" textLength="235.2" lengthAdjust="spacing" xml:space="preserve">  2026-12-14 09:12:00  ▲3 ▼0</text>
+<text x="937.6" y="288" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="288" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="307" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="307" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Un backup è solo un rimpianto rimand…  </text>
+<text x="408.4" y="307" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="307" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="450.4" y="307" fill="#ffffff" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve"> ▒  </text>
+<text x="484.0" y="307" fill="#e6e0e9" textLength="453.6" lengthAdjust="spacing" xml:space="preserve"> Ogni. Singola. Volta.                                </text>
+<text x="937.6" y="307" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="307" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="326" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="38.8" y="326" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">  +5</text>
+<text x="89.2" y="326" fill="#d0bcff" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">████</text>
+<text x="122.8" y="326" fill="#9a93a1" textLength="100.8" lengthAdjust="spacing" xml:space="preserve">  2026-11-15</text>
+<text x="374.8" y="326" fill="#efb8c8" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">✉ 1 </text>
+<text x="408.4" y="326" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="326" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="937.6" y="326" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="326" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="345" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="30.4" y="345" fill="#e6e0e9" textLength="378.0" lengthAdjust="spacing" xml:space="preserve">      Domani lo faccio. Detto da me ieri, …  </text>
+<text x="408.4" y="345" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="416.8" y="345" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="526.0" y="345" fill="#4dcb8e" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve">███</text>
+<text x="551.2" y="345" fill="#9a93a1" textLength="235.2" lengthAdjust="spacing" xml:space="preserve">  2026-12-14 09:30:00  ▲1 ▼0</text>
+<text x="937.6" y="345" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="345" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="364" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="408.4" y="364" fill="#574f5e" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">││</text>
+<text x="484.0" y="364" fill="#000000" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve"> ▒  </text>
+<text x="517.6" y="364" fill="#e6e0e9" textLength="420.0" lengthAdjust="spacing" xml:space="preserve"> Lo zaino ha sempre ragione                       </text>
+<text x="937.6" y="364" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="364" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="383" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="408.4" y="383" fill="#574f5e" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">││</text>
+<text x="937.6" y="383" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="383" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="402" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="408.4" y="402" fill="#574f5e" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">││</text>
+<text x="492.4" y="402" fill="#4dcb53" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">████</text>
+<text x="526.0" y="402" fill="#9a93a1" textLength="235.2" lengthAdjust="spacing" xml:space="preserve">  2026-12-14 11:02:00  ▲2 ▼0</text>
+<text x="937.6" y="402" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="402" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="421" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="408.4" y="421" fill="#574f5e" textLength="16.8" lengthAdjust="spacing" xml:space="preserve">││</text>
+<text x="450.4" y="421" fill="#000000" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve"> ▒  </text>
+<text x="484.0" y="421" fill="#e6e0e9" textLength="453.6" lengthAdjust="spacing" xml:space="preserve"> Da mettere in cornice                                </text>
+<text x="937.6" y="421" fill="#9a93a1" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">┃</text>
+<text x="954.4" y="421" fill="#574f5e" textLength="8.4" lengthAdjust="spacing" xml:space="preserve">│</text>
+<text x="22.0" y="440" fill="#574f5e" textLength="940.8" lengthAdjust="spacing" xml:space="preserve">╰─────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────╯</text>
+<text x="22.0" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> / </text>
+<text x="47.2" y="459" fill="#9a93a1" textLength="58.8" lengthAdjust="spacing" xml:space="preserve">search </text>
+<text x="106.0" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> ⏎ </text>
+<text x="131.2" y="459" fill="#9a93a1" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">open </text>
+<text x="173.2" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> r </text>
+<text x="198.4" y="459" fill="#9a93a1" textLength="58.8" lengthAdjust="spacing" xml:space="preserve">random </text>
+<text x="257.2" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> u </text>
+<text x="282.4" y="459" fill="#9a93a1" textLength="58.8" lengthAdjust="spacing" xml:space="preserve">upvote </text>
+<text x="341.2" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> d </text>
+<text x="366.4" y="459" fill="#9a93a1" textLength="75.6" lengthAdjust="spacing" xml:space="preserve">downvote </text>
+<text x="442.0" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> a </text>
+<text x="467.2" y="459" fill="#9a93a1" textLength="33.6" lengthAdjust="spacing" xml:space="preserve">add </text>
+<text x="500.8" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> c </text>
+<text x="526.0" y="459" fill="#9a93a1" textLength="67.2" lengthAdjust="spacing" xml:space="preserve">comment </text>
+<text x="593.2" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> ? </text>
+<text x="618.4" y="459" fill="#9a93a1" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">help </text>
+<text x="660.4" y="459" fill="#d0bcff" font-weight="bold" textLength="33.6" lengthAdjust="spacing" xml:space="preserve"> ^P </text>
+<text x="694.0" y="459" fill="#9a93a1" textLength="67.2" lengthAdjust="spacing" xml:space="preserve">palette </text>
+<text x="761.2" y="459" fill="#d0bcff" font-weight="bold" textLength="25.2" lengthAdjust="spacing" xml:space="preserve"> ␣ </text>
+<text x="786.4" y="459" fill="#9a93a1" textLength="42.0" lengthAdjust="spacing" xml:space="preserve">menu </text>
+</svg>
