@@ -6,6 +6,37 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see `VERSION
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- **Dual-mode client.** `api::Client` picks `Mode::App` or `Mode::Dev` once at startup from
+  whatever is in `tokens.json`. App mode is the Flutter app's API at `/api/*` + `/auth/*`
+  with Bearer tokens and the three `X-Client-*` headers the 2.5.0 APK stamps on every
+  request. Dev mode is the developer API at `/api/v1/*` with `X-API-Key`.
+- `flq login <user>` (app mode) and `flq key` (dev mode), each the only entry point for
+  its mode. `flq whoami` prints the active mode, and in dev mode also the key's name,
+  scopes and expiry.
+- `flq daily [--date]` and `D` in the TUI: the quote of the day.
+- `E` in the TUI edits a quote you added.
+- `src/app_login.rs` owns the three `X-Client-*` header values (identifying as the 2.5.0
+  APK) and the `/auth/login` + `/auth/register` HTTP calls.
+
+### Changed
+- **Breaking:** `tokens.json` schema. App mode now writes `access_token` / `refresh_token`
+  (0.2 wrote `access` / `refresh`); old field names are still accepted via `serde(alias)`,
+  so no manual migration is needed. Dev mode writes `api_key` instead.
+- Model parsing is lenient about both the app's shape (`can_edit`, `creator_username`,
+  `phrase_count`) and the v1 shape (`mine`, `added_by.username`, `quote_count`) on the
+  same `Quote` / `Comment` / `Author` struct.
+- `config.toml`: `api` is the app base (`https://quotes.fiatlinux.it/api`); dev mode adds
+  `/v1` on the fly. A legacy `/api/v1` base from 0.3-preview files is trimmed back on load.
+
+### Developer API caveats (dev mode)
+- No recap, no notifications, no mutes, no destructive quote/author/comment ops, no pin or
+  profile layout, no avatar upload, no register, no change-password, no sessions, no
+  health, no users, no usage telemetry. Those features refuse with a clear "only available
+  with `flq login`" message — switch modes with `flq logout` + `flq login`.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
@@ -31,6 +62,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see `VERSION
 Initial release: TUI and CLI for quotes.fiatlinux.it, avatar upload and rendering, themes,
 help/palette/tour, and `flq card`.
 
-[Unreleased]: https://github.com/luridamerda/flq/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/luridamerda/flq/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/luridamerda/flq/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/luridamerda/flq/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/luridamerda/flq/releases/tag/v0.1.0
