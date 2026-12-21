@@ -44,11 +44,19 @@ pub enum Cmd {
     /// Profile picture: set / rm / show
     #[command(subcommand)]
     Avatar(AvatarCmd),
-    /// Log in (password read from prompt, or stdin with --password-stdin)
+    /// Sign in (app mode) — username + password through the Flutter app's /auth/login, same
+    /// `X-Client-*` headers the APK sends. Password read from a prompt, or stdin with
+    /// --password-stdin. Unlocks recap, notifications, mutes, sessions, and destructive ops.
     Login {
         user: String,
         #[arg(long)]
         password_stdin: bool,
+    },
+    /// Save a developer API key (dev mode) — app: Settings → Developer. The key is read from a
+    /// prompt, or stdin with `--stdin`. Dev mode only exposes /api/v1 (no recap or notifications).
+    Key {
+        #[arg(long)]
+        stdin: bool,
     },
     /// Create an account with an invite code
     Register { username: String, email: String, invite_code: String },
@@ -273,7 +281,14 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
         Cmd::Login { user, password_stdin } => {
             let pw = read_password("Password: ", password_stdin)?;
             c.login(&user, &pw).await?;
-            println!("logged in");
+            println!("signed in as {user} (app mode) — recap, notifications, mutes and sessions are available");
+        }
+        Cmd::Key { stdin } => {
+            // Dev mode: paste the developer key. Validated via GET /api/v1/me.
+            let key = read_password("Developer API key: ", stdin)?;
+            let v = c.login_with_key(&key).await?;
+            let who = v["user"]["username"].as_str().or(v["username"].as_str()).unwrap_or("?");
+            println!("key saved — using the developer API as {who} (dev mode)");
         }
         Cmd::Register { username, email, invite_code } => {
             let pw = read_password("New password: ", false)?;
@@ -286,8 +301,19 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
         }
         Cmd::Whoami => {
             let v = c.me().await?;
+            let mode = c.mode();
             out(json, &v, || {
-                format!("{} (id {})", v["username"].as_str().unwrap_or("?"), v["id"])
+                let who = v["user"]["username"].as_str().or(v["username"].as_str()).unwrap_or("?");
+                let id = v["user"]["id"].as_i64().or_else(|| v["id"].as_i64()).unwrap_or(0);
+                let extra = if mode == crate::config::Mode::Dev {
+                    let scopes: Vec<&str> = v["key"]["scopes"].as_array().map(|a| a.iter().filter_map(|s| s.as_str()).collect()).unwrap_or_default();
+                    let name = v["key"]["name"].as_str().unwrap_or("?");
+                    let exp = v["key"]["expires_at"].as_str().unwrap_or("never");
+                    format!("\nkey: {name} · scopes: {} · expires: {exp}", if scopes.is_empty() { "-".to_string() } else { scopes.join(", ") })
+                } else {
+                    String::new()
+                };
+                format!("{who} (id {id}) — mode = {mode:?}{extra}")
             });
         }
         Cmd::ChangePassword => {
