@@ -217,7 +217,7 @@ pub static BINDS: &[Bind] = &[
     b(Recap, "]", NextYear, "Next year", "Recap", true),
 ];
 
-/// `Space` then a key — which-key style (the popup lists these).
+/// `Space` then a key - which-key style (the popup lists these).
 pub static LEADER: &[(char, Act, &str)] = &[
     ('t', Theme, "theme"),
     ('s', Sort, "sort"),

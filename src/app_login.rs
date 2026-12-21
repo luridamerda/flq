@@ -1,6 +1,6 @@
 //! App-API sign-in: carries the three headers the APK stamps on every call, exchanges a
 //! username+password for `{access_token, refresh_token}`, and refreshes expired tokens.
-//! The headers are what the server uses to tell apps from "scripts" since mid-0.2 — flq
+//! The headers are what the server uses to tell apps from "scripts" since mid-0.2 - flq
 //! identifies as the Flutter app's build so the server does not 403.
 use anyhow::{Result, anyhow, bail};
 use reqwest::{Method, RequestBuilder, StatusCode};
@@ -9,7 +9,7 @@ use std::time::Duration;
 
 /// The Dart interceptor at `package:fiatlinux_auth/src/interceptor.dart` sends these three
 /// on every request. `X-Client-App` is what the server stores in the JWT's `app` claim at
-/// `/auth/login`, and compares against `X-Client-App` on every `/api/*` call — a mismatch
+/// `/auth/login`, and compares against `X-Client-App` on every `/api/*` call - a mismatch
 /// yields 401 "This sign-in is for another app." The APK filename is
 /// `phrases_revamped_update.apk`, but the app identifier the quotes API recognises is
 /// `phrases`; sending `phrases_revamped` gets the generic 403 "This is the Quotes app's
@@ -77,15 +77,15 @@ impl AppLogin {
             .unwrap_or_else(|| v.as_str().unwrap_or("").chars().take(200).collect());
         match status {
             StatusCode::UNAUTHORIZED => format!("wrong username or password ({msg})"),
-            StatusCode::FORBIDDEN => format!("the app API refused the request — a newer app build may be required ({msg})"),
+            StatusCode::FORBIDDEN => format!("the app API refused the request - a newer app build may be required ({msg})"),
             StatusCode::TOO_MANY_REQUESTS => format!("too many sign-in attempts, try again shortly ({msg})"),
             s => format!("{}: {msg}", s.as_u16()),
         }
     }
 
-    /// `POST /auth/login` — returns `(access_token, refresh_token)`.
+    /// `POST /auth/login` - returns `(access_token, refresh_token)`.
     pub async fn sign_in(&self, user: &str, password: &str) -> Result<(String, Option<String>)> {
-        // The app sends `email` when the field contains `@`, else `username` — mirror that.
+        // The app sends `email` when the field contains `@`, else `username` - mirror that.
         let key = if user.contains('@') { "email" } else { "username" };
         let body = json!({ key: user, "password": password });
         let rb = client_headers(self.http.request(Method::POST, self.url("/login"))).json(&body);
@@ -98,7 +98,7 @@ impl AppLogin {
         Ok((access, refresh))
     }
 
-    /// `POST /auth/register` — same response shape as login.
+    /// `POST /auth/register` - same response shape as login.
     pub async fn register(&self, user: &str, email: &str, password: &str, invite: &str) -> Result<()> {
         let body = json!({"username": user, "email": email, "password": password, "invite_code": invite});
         let rb = client_headers(self.http.request(Method::POST, self.url("/register"))).json(&body);

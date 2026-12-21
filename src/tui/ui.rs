@@ -312,7 +312,7 @@ fn quote_row(q: &Quote, w: usize, t: &Theme) -> ListItem<'static> {
     let score = if sc == 0 { "   0".to_string() } else { format!("{sc:>+4}") };
     let marker = match q.my_vote {
         1 => Span::styled("▌", Style::new().fg(t.up)),
-        -1 => Span::styled("▌", Style::new().fg(t.down)),
+ -1 => Span::styled("▌", Style::new().fg(t.down)),
         _ => Span::raw(" "),
     };
     let who = if q.authors.is_empty() { "unknown".to_string() } else { q.author_names() };
@@ -454,8 +454,8 @@ fn draw_card(f: &mut Frame, app: &mut App, area: Rect) {
     lines.push(Line::raw(""));
     let mut starts: Vec<usize> = vec![];
     match app.comments.get(&q.id).cloned() {
-        None => lines.push(Line::from(Span::styled(if q.comments > 0 { format!("✉ {} comments — press Enter to load", q.comments) } else { "no comments yet — press c to write the first".to_string() }, t.dim()))),
-        Some(cs) if cs.is_empty() => lines.push(Line::from(Span::styled("no comments yet — press c to write the first", t.dim()))),
+        None => lines.push(Line::from(Span::styled(if q.comments > 0 { format!("✉ {} comments - press Enter to load", q.comments) } else { "no comments yet - press c to write the first".to_string() }, t.dim()))),
+        Some(cs) if cs.is_empty() => lines.push(Line::from(Span::styled("no comments yet - press c to write the first", t.dim()))),
         Some(cs) => {
             lines.push(Line::from(vec![Span::styled("── ", t.border()), Span::styled(format!("{} comments", cs.len()), t.dim()), Span::styled(" ─────────────", t.border())]));
             lines.push(Line::raw(""));

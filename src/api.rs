@@ -3,13 +3,13 @@
 //! **App mode** (`Mode::App`): the Android app's API at `/api/*` plus `/auth/*` on the
 //! accounts server. Auth: `Authorization: Bearer <access_token>` + `X-Client-App/Device/
 //! Version` on every call. The server started gating scripts on those headers between
-//! flq 0.2 and 0.3 — the `app_login::client_headers` helper carries exactly what the APK
+//! flq 0.2 and 0.3 - the `app_login::client_headers` helper carries exactly what the APK
 //! sends. On 401, refresh once via `POST /auth/refresh`. This is the mode the TUI needs
 //! for recap, notifications, mutes, sessions and everything else.
 //!
 //! **Dev mode** (`Mode::Dev`): the developer API at `/api/v1/*` with `X-API-Key`. No
 //! refresh, no `/auth`, no X-Client-*. Fewer endpoints: quotes, authors, comments, votes,
-//! profiles — enough for scripting and CI. Mode-only features (recap, mutes, destructive
+//! profiles - enough for scripting and CI. Mode-only features (recap, mutes, destructive
 //! ops) bail with a clear message.
 use crate::app_login;
 use crate::config::{Config, Mode, Tokens};
@@ -165,7 +165,7 @@ impl Client {
         Ok((status, v))
     }
 
-    /// App-mode refresh. Dev-mode keys have no refresh — on 401 they bubble up.
+    /// App-mode refresh. Dev-mode keys have no refresh - on 401 they bubble up.
     async fn refresh(&self, stale: Option<&str>) -> bool {
         if self.inner.mode != Mode::App {
             return false;
@@ -222,7 +222,7 @@ impl Client {
                     Mode::App => "run `flq login`",
                     Mode::Dev => "run `flq key` with a valid developer API key, or `flq login` for app mode",
                 };
-                bail!("not logged in or session expired — {hint} ({msg})");
+                bail!("not logged in or session expired - {hint} ({msg})");
             }
             if status == StatusCode::FORBIDDEN {
                 bail!("{} {}: {} (mode = {:?})", status.as_u16(), url.rsplit("/api").next().unwrap_or(&url), msg, self.inner.mode);
@@ -250,7 +250,7 @@ impl Client {
     /// Password sign-in via `POST /auth/login`. Stores tokens on success.
     pub async fn login(&self, user: &str, password: &str) -> Result<()> {
         if self.inner.mode == Mode::Dev {
-            bail!("already in dev mode — run `flq logout` first, or use `flq key` to replace the key");
+            bail!("already in dev mode - run `flq logout` first, or use `flq key` to replace the key");
         }
         let auth = app_login::AppLogin::new(&self.inner.cfg.auth).map_err(|e| anyhow!("login failed: {e}"))?;
         let (access, refresh) = auth.sign_in(user, password).await.map_err(|e| anyhow!("login failed: {e}"))?;
@@ -599,7 +599,7 @@ impl Client {
             }
             let msg = ["error", "message", "detail"].iter().find_map(|k| v[*k].as_str()).unwrap_or("");
             match status {
-                StatusCode::UNAUTHORIZED => bail!("not logged in — run `flq login`"),
+                StatusCode::UNAUTHORIZED => bail!("not logged in - run `flq login`"),
                 StatusCode::PAYLOAD_TOO_LARGE => bail!("image too large for the server (413) {msg}"),
                 _ => bail!("upload failed: {} {msg}", status.as_u16()),
             }
@@ -676,7 +676,7 @@ impl Client {
         self.require_app("recap")?;
         let y = match year {
             Some(y) => y,
-            None => crate::recap::Index::from_value(&self.recap_index().await?).default_year().ok_or_else(|| anyhow!("no recap yet — your first one arrives in December"))?,
+            None => crate::recap::Index::from_value(&self.recap_index().await?).default_year().ok_or_else(|| anyhow!("no recap yet - your first one arrives in December"))?,
         };
         self.recap_year(y, user).await
     }

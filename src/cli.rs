@@ -44,7 +44,7 @@ pub enum Cmd {
     /// Profile picture: set / rm / show
     #[command(subcommand)]
     Avatar(AvatarCmd),
-    /// Sign in (app mode) — username + password through the Flutter app's /auth/login, same
+    /// Sign in (app mode) - username + password through the Flutter app's /auth/login, same
     /// `X-Client-*` headers the APK sends. Password read from a prompt, or stdin with
     /// --password-stdin. Unlocks recap, notifications, mutes, sessions, and destructive ops.
     Login {
@@ -52,7 +52,7 @@ pub enum Cmd {
         #[arg(long)]
         password_stdin: bool,
     },
-    /// Save a developer API key (dev mode) — app: Settings → Developer. The key is read from a
+    /// Save a developer API key (dev mode) - app: Settings → Developer. The key is read from a
     /// prompt, or stdin with `--stdin`. Dev mode only exposes /api/v1 (no recap or notifications).
     Key {
         #[arg(long)]
@@ -206,7 +206,7 @@ fn out<T: Serialize>(json: bool, v: &T, text: impl FnOnce() -> String) {
 
 pub fn fmt_quote(q: &Quote) -> String {
     let mut s = format!("#{}  {}\n  “{}”", q.id, q.date.as_deref().unwrap_or("?"), q.content);
-    s.push_str(&format!("\n  — {}", q.author_names()));
+    s.push_str(&format!("\n - {}", q.author_names()));
     if let Some(c) = &q.context {
         s.push_str(&format!("  ({c})"));
     }
@@ -217,7 +217,7 @@ pub fn fmt_quote(q: &Quote) -> String {
         q.comments,
         match q.my_vote {
             1 => "  [you: up]",
-            -1 => "  [you: down]",
+ -1 => "  [you: down]",
             _ => "",
         },
         if q.hidden { "  [hidden]" } else { "" }
@@ -242,7 +242,7 @@ fn fmt_comment(c: &Comment) -> String {
 
 fn warn_locked(total_all: Option<usize>) {
     if let Some(t) = total_all {
-        eprintln!("note: not logged in — only a preview is visible ({t} quotes total). Run `flq login <user>`.");
+        eprintln!("note: not logged in - only a preview is visible ({t} quotes total). Run `flq login <user>`.");
     }
 }
 
@@ -278,7 +278,7 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
             }
             AvatarCmd::Show { width } => {
                 let me = c.me().await?;
-                let Some(url) = abs_url(&me["avatar_url"]) else { bail!("you have no avatar — `flq avatar set <file>`") };
+                let Some(url) = abs_url(&me["avatar_url"]) else { bail!("you have no avatar - `flq avatar set <file>`") };
                 let b = c.fetch_bytes(&url, 10 << 20).await?;
                 let im = image::load_from_memory(&b)?;
                 crate::card::print_image(&im, width, (width / 2).max(1), c.config());
@@ -287,14 +287,14 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
         Cmd::Login { user, password_stdin } => {
             let pw = read_password("Password: ", password_stdin)?;
             c.login(&user, &pw).await?;
-            println!("signed in as {user} (app mode) — recap, notifications, mutes and sessions are available");
+            println!("signed in as {user} (app mode) - recap, notifications, mutes and sessions are available");
         }
         Cmd::Key { stdin } => {
             // Dev mode: paste the developer key. Validated via GET /api/v1/me.
             let key = read_password("Developer API key: ", stdin)?;
             let v = c.login_with_key(&key).await?;
             let who = v["user"]["username"].as_str().or(v["username"].as_str()).unwrap_or("?");
-            println!("key saved — using the developer API as {who} (dev mode)");
+            println!("key saved - using the developer API as {who} (dev mode)");
         }
         Cmd::Register { username, email, invite_code } => {
             let pw = read_password("New password: ", false)?;
@@ -319,7 +319,7 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
                 } else {
                     String::new()
                 };
-                format!("{who} (id {id}) — mode = {mode:?}{extra}")
+                format!("{who} (id {id}) - mode = {mode:?}{extra}")
             });
         }
         Cmd::ChangePassword => {
@@ -480,7 +480,7 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
             out(json, &ns, || {
                 let mut s = format!("{unread} unread\n");
                 for n in &ns {
-                    s.push_str(&format!("{} {} — {}\n", if n.read { " " } else { "●" }, n.title, n.body));
+                    s.push_str(&format!("{} {} - {}\n", if n.read { " " } else { "●" }, n.title, n.body));
                 }
                 s
             });

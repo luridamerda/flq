@@ -33,7 +33,7 @@ pub fn draw(f: &mut Frame, app: &mut App, body: Rect) {
     let ar = Rect::new(left.x + 2, left.y + 1, aw.min(left.width.saturating_sub(2)), ah.min(left.height.saturating_sub(1)));
     draw_avatar(f, app, ar, url.as_deref(), &name);
     if !other {
-        let cap = if url.is_some() { "v view · u replace · x remove" } else { "no picture yet — press u to upload" };
+        let cap = if url.is_some() { "v view · u replace · x remove" } else { "no picture yet - press u to upload" };
         if wide && left.height > ah + 2 {
             f.render_widget(Paragraph::new(Span::styled(cap, t.dim())), Rect::new(left.x + 2, ar.bottom(), left.width.saturating_sub(2), 1));
         }
@@ -101,7 +101,7 @@ fn quote_tile(q: &Quote, w: usize, t: &Theme) -> Vec<Line<'static>> {
     for l in wrap(&q.content.replace('\n', " "), w.saturating_sub(2).max(10)).into_iter().take(4) {
         out.push(Line::from(vec![Span::styled("▎ ", t.accent()), Span::styled(l, t.base())]));
     }
-    let mut a = format!("— {}", if q.authors.is_empty() { "Unknown".to_string() } else { q.author_names() });
+    let mut a = format!(" - {}", if q.authors.is_empty() { "Unknown".to_string() } else { q.author_names() });
     if let Some(d) = &q.date {
         a.push_str(&format!(" · {d}"));
     }
@@ -571,7 +571,7 @@ pub fn modal_key(app: &mut App, k: KeyEvent) {
                 KeyCode::Char('x') | KeyCode::Delete => {
                     let s = sv.list.as_ref().and_then(|l| l.get(sv.sel)).cloned();
                     match s {
-                        Some(s) if s.current => app.toast("that is this device — use `flq logout` to sign out"),
+                        Some(s) if s.current => app.toast("that is this device - use `flq logout` to sign out"),
                         Some(s) => app.revoke_session(s.id),
                         None => {}
                     }

@@ -1,4 +1,4 @@
-//! `flq card` — print a quote like fastfetch prints system info.
+//! `flq card` - print a quote like fastfetch prints system info.
 //!
 //! Hot path = no network: a local queue of pre-fetched quotes (`queue.json`). Each run pops one
 //! (and remembers its id so it never repeats), and when the queue runs low a detached
@@ -154,7 +154,7 @@ pub async fn refill(cfg: &Config) -> Result<usize> {
         let mut rng = Rng::new();
         let offset = total.map(|t| rng.below(t.saturating_sub(limit) + 1)).unwrap_or(0);
         let (mut page, mut tot, mut locked) = client.page(limit, offset, None).await?;
-        // First run: we only just learned the total — re-draw from a random window.
+        // First run: we only just learned the total - re-draw from a random window.
         if total.is_none() && tot.is_some_and(|t| t > limit) {
             let off = rng.below(tot.unwrap() - limit + 1);
             (page, tot, locked) = client.page(limit, off, None).await?;
@@ -393,7 +393,7 @@ fn render_box(q: &Quote, c: &Ctx) -> String {
     let who = q.author_names();
     let mut lines: Vec<String> = textwrap::wrap(&q.content.replace('\n', " "), inner).iter().map(|l| c.paint(l, "1")).collect();
     lines.push(String::new());
-    let foot = format!("— {}{}", if who.is_empty() { "unknown".into() } else { who }, q.date.as_ref().map(|d| format!(" · {d}")).unwrap_or_default());
+    let foot = format!(" - {}{}", if who.is_empty() { "unknown".into() } else { who }, q.date.as_ref().map(|d| format!(" · {d}")).unwrap_or_default());
     let fw = UnicodeWidthStr::width(foot.as_str());
     lines.push(format!("{}{}", " ".repeat(inner.saturating_sub(fw)), c.acc(&foot)));
     let b = |s: &str| c.paint(s, &sgr_fg(c.theme.border));
@@ -417,7 +417,7 @@ fn render_minimal(q: &Quote, c: &Ctx) -> String {
     for (i, l) in wrapped.iter().enumerate() {
         out.push_str(&format!("{}{}{}\n", if i == 0 { c.acc("“") } else { " ".into() }, c.paint(l, "1"), if i + 1 == n { c.acc("”") } else { String::new() }));
     }
-    out.push_str(&format!("  {}{}\n", c.acc(&format!("— {who}")), c.dim(&q.date.as_ref().map(|d| format!(", {d}")).unwrap_or_default())));
+    out.push_str(&format!("  {}{}\n", c.acc(&format!(" - {who}")), c.dim(&q.date.as_ref().map(|d| format!(", {d}")).unwrap_or_default())));
     out
 }
 
@@ -467,7 +467,7 @@ pub async fn run(cfg: Config, a: CardArgs, json: bool) -> Result<()> {
     }
     if a.status {
         let (len, seen, total, locked) = with_queue(|q| (q.queue.len(), q.seen.len(), q.total, q.locked_total))?;
-        println!("queue: {len}/{} · seen: {seen} · total: {} {}", cfg.card_queue, total.map(|t| t.to_string()).unwrap_or("?".into()), locked.map(|l| format!("(preview only, {l} total — log in)")).unwrap_or_default());
+        println!("queue: {len}/{} · seen: {seen} · total: {} {}", cfg.card_queue, total.map(|t| t.to_string()).unwrap_or("?".into()), locked.map(|l| format!("(preview only, {l} total - log in)")).unwrap_or_default());
         return Ok(());
     }
     let tty = std::io::stdout().is_terminal();

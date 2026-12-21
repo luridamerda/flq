@@ -32,7 +32,7 @@ pub fn sections() -> Vec<&'static str> {
 
 const CLI: &[(&str, &str)] = &[
     ("flq", "launch this TUI"),
-    ("flq card", "fastfetch-style random quote — instant, queue-backed"),
+    ("flq card", "fastfetch-style random quote - instant, queue-backed"),
     ("flq card -s box|minimal", "other layouts; also --theme purple, -n 3, --watch 30"),
     ("flq random | get ID | list | search TERM", "plain text, or --json for scripts"),
     ("flq vote ID up|down|clear", "vote from the shell"),
@@ -70,7 +70,7 @@ fn entries(app: &App, st: &HelpState) -> Vec<(String, String, String)> {
                 let proto = app.imgs.source.as_ref().map(ProtoSource::label).unwrap_or("unknown");
                 format!("graphics protocol ({proto})")
             }
-            ImgKind::Glyph => "hi-res glyphs (braille, truecolor) — this terminal has no image protocol".into(),
+            ImgKind::Glyph => "hi-res glyphs (braille, truecolor) - this terminal has no image protocol".into(),
             ImgKind::Off => "off".into(),
         };
         let p = |x: Option<std::path::PathBuf>| x.map(|p| p.display().to_string()).unwrap_or_default();
@@ -78,7 +78,7 @@ fn entries(app: &App, st: &HelpState) -> Vec<(String, String, String)> {
             ("About".into(), "version".into(), env!("CARGO_PKG_VERSION").into()),
             ("About".into(), "theme".into(), format!("{} (T cycles: terminal, purple, light, mono)", app.theme.name)),
             ("About".into(), "images".into(), img),
-            ("About".into(), "telemetry".into(), if app.cfg.telemetry { "on (usage counts for Recap) — config: telemetry = false".into() } else { "off".into() }),
+            ("About".into(), "telemetry".into(), if app.cfg.telemetry { "on (usage counts for Recap) - config: telemetry = false".into() } else { "off".into() }),
             ("About".into(), "config".into(), p(Config::path())),
             ("About".into(), "data".into(), Config::data_dir().display().to_string()),
             ("About".into(), "server".into(), app.cfg.api.clone()),
@@ -308,11 +308,11 @@ const TOUR: [(&str, &[&str]); 3] = [
         &[
             "A fast terminal client for quotes.fiatlinux.it.",
             "",
-            "Five tabs — switch with Tab or the keys 1–5:",
+            "Five tabs - switch with Tab or the keys 1-5:",
             "  1 Quotes   2 Authors   3 Notifications   4 Profile   5 Recap",
             "",
             "Quotes load live, and search filters instantly as you type.",
-            "Not logged in? You only see a preview — press L to log in.",
+            "Not logged in? You only see a preview - press L to log in.",
         ],
     ),
     (
@@ -333,7 +333,7 @@ const TOUR: [(&str, &[&str]); 3] = [
         "You are never lost",
         &[
             "  ?          full help with every shortcut (searchable)",
-            "  :  or ^P   command palette — type to find any action",
+            "  :  or ^P   command palette - type to find any action",
             "  Space      leader menu: a key hint popup (which-key)",
             "  T          cycle themes: terminal · purple · light · mono",
             "",

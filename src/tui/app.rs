@@ -572,7 +572,7 @@ impl App {
     pub fn load_pin_picker(&mut self) {
         let Some(me) = self.me.clone() else { return };
         let Some(aid) = int(&me["author"]["id"]) else {
-            return self.toast("not linked to an author yet — nothing to pin");
+            return self.toast("not linked to an author yet - nothing to pin");
         };
         let pinned = me["pinned"].is_object().then(|| Quote::from_value(&me["pinned"]));
         self.modal = Some(Modal::Pin(Box::new(PinPicker { all: None, pinned, query: String::new(), searching: false, sort: 0, sel: 0 })));
@@ -818,7 +818,7 @@ impl App {
                     Ok((n, locked)) => {
                         self.locked_total = locked;
                         match locked {
-                            Some(t) => self.toast_err(format!("preview only: {n} of {t} quotes — press L to log in")),
+                            Some(t) => self.toast_err(format!("preview only: {n} of {t} quotes - press L to log in")),
                             None => self.toast(format!("{n} quotes loaded")),
                         }
                     }
@@ -978,12 +978,12 @@ impl App {
         let prev = (q.up, q.down, q.my_vote);
         match q.my_vote {
             1 => q.up -= 1,
-            -1 => q.down -= 1,
+ -1 => q.down -= 1,
             _ => {}
         }
         match new {
             1 => q.up += 1,
-            -1 => q.down += 1,
+ -1 => q.down += 1,
             _ => {}
         }
         q.my_vote = new;
@@ -1021,9 +1021,9 @@ impl App {
         let Some(q) = self.cur() else { return };
         let who = q.author_names();
         let t = if card {
-            format!("❝ {} ❞\n   — {}{}\n   ▲{} ▼{} · #{}", q.content, who, q.date.as_ref().map(|d| format!(", {d}")).unwrap_or_default(), q.up, q.down, q.id)
+            format!("❝ {} ❞\n - {}{}\n   ▲{} ▼{} · #{}", q.content, who, q.date.as_ref().map(|d| format!(", {d}")).unwrap_or_default(), q.up, q.down, q.id)
         } else {
-            format!("“{}” — {}", q.content, who)
+            format!("“{}” - {}", q.content, who)
         };
         use base64::{Engine, engine::general_purpose::STANDARD};
         use std::io::Write;
@@ -1453,7 +1453,7 @@ impl App {
                 let c = self.client.clone();
                 spawn_msg(&self.tx, async move {
                     match c.respond_author_link(id, accept).await {
-                        Ok(_) => Msg::ReloadMe(if accept { "linked — your quotes now count as yours".into() } else { "ok, not linked".into() }),
+                        Ok(_) => Msg::ReloadMe(if accept { "linked - your quotes now count as yours".into() } else { "ok, not linked".into() }),
                         Err(e) => Msg::Err(es(e)),
                     }
                 });

@@ -103,7 +103,7 @@ fn dot(x: u32, y: u32) -> u32 {
 }
 
 /// Render `img` into a `cols`×`rows` grid of cells using braille (2×4 px per cell) with two
-/// colours per cell (foreground dots over a background fill) — far sharper than half-blocks.
+/// colours per cell (foreground dots over a background fill) - far sharper than half-blocks.
 /// The image is centre-cropped to fill; `circle` masks the corners (nice for avatars).
 pub fn glyph_grid(img: &DynamicImage, cols: u32, rows: u32, circle: bool) -> Vec<Vec<GCell>> {
     let (pw, ph) = (cols * 2, rows * 4);
@@ -218,7 +218,7 @@ pub fn grid_to_ansi(g: &[Vec<GCell>]) -> Vec<String> {
         .collect()
 }
 
-/// A solid colour tile with the person's initials — shown when there is no avatar picture.
+/// A solid colour tile with the person's initials - shown when there is no avatar picture.
 pub fn badge_lines(name: &str, cols: u16, rows: u16) -> Vec<Line<'static>> {
     let (r, g, b) = name_color(name);
     let fg = if 0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32 > 140.0 { Color::Black } else { Color::White };

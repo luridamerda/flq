@@ -252,7 +252,7 @@ fn card_lines(content: &str, who: Option<String>, date: Option<&str>, w: usize, 
         last.0.push('”');
     }
     if let Some(who) = who {
-        let mut a = format!("— {who}");
+        let mut a = format!(" - {who}");
         if let Some(d) = date {
             a.push_str(&format!(" · {}", recap::day_month(d).unwrap_or_else(|| d.to_string())));
         }
@@ -365,7 +365,7 @@ fn quote_block(label: &str, q: &crate::model::Quote, w: usize, t: &Theme) -> Vec
     for l in wrap(&flat, w.saturating_sub(4).max(10)) {
         out.push(Line::from(vec![Span::styled("▎ ", t.accent()), Span::styled(l, t.base())]));
     }
-    let mut a = format!("— {}", recap::who(q));
+    let mut a = format!(" - {}", recap::who(q));
     if let Some(d) = &q.date {
         a.push_str(&format!(" · {}", recap::day_month(d).unwrap_or_else(|| d.clone())));
     }

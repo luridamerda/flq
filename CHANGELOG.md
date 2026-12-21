@@ -35,7 +35,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); see `VERSION
 - No recap, no notifications, no mutes, no destructive quote/author/comment ops, no pin or
   profile layout, no avatar upload, no register, no change-password, no sessions, no
   health, no users, no usage telemetry. Those features refuse with a clear "only available
-  with `flq login`" message — switch modes with `flq logout` + `flq login`.
+  with `flq login`" message - switch modes with `flq logout` + `flq login`.
 
 ## [0.2.0] - 2026-12-19
 

@@ -138,10 +138,10 @@ pub fn ago(date: &str, today: i64) -> Option<String> {
         _ => pl(n / 365, "year"),
     })
 }
-/// The Quotes-said tile's subtitle: "in 2024" / "2024 – 2026", then "last quoted …".
+/// The Quotes-said tile's subtitle: "in 2024" / "2024 - 2026", then "last quoted …".
 pub fn said_range(first: Option<&str>, last: Option<&str>, today: i64) -> Option<String> {
     let (f, l) = (first?.get(..4)?, last?.get(..4)?);
-    let span = if f == l { format!("in {f}") } else { format!("{f} – {l}") };
+    let span = if f == l { format!("in {f}") } else { format!("{f} - {l}") };
     Some(format!("{span}\nlast quoted {}", ago(last?, today)?))
 }
 
@@ -199,7 +199,7 @@ mod tests {
         assert_eq!(ago("2026-12-09", t).unwrap(), "10 days ago");
         assert_eq!(ago("2026-09-01", t).unwrap(), "3 months ago");
         assert_eq!(ago("2024-01-13", t).unwrap(), "2 years ago");
-        assert_eq!(said_range(Some("2024-01-13"), Some("2026-12-18"), t).unwrap(), "2024 – 2026\nlast quoted yesterday");
+        assert_eq!(said_range(Some("2024-01-13"), Some("2026-12-18"), t).unwrap(), "2024 - 2026\nlast quoted yesterday");
         assert_eq!(said_range(Some("2026-01-13"), Some("2026-12-18"), t).unwrap(), "in 2026\nlast quoted yesterday");
         assert!(said_range(None, Some("2026-12-18"), t).is_none());
     }
