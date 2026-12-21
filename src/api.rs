@@ -366,16 +366,11 @@ impl Client {
     pub async fn quote(&self, id: i64) -> Result<Quote> {
         Ok(Quote::from_value(&self.get(&self.p_one(id), &[]).await?))
     }
-    /// The quote of the day (`date` = YYYY-MM-DD, default today UTC). v1 only — the app
-    /// API serves the daily inline on the recap/notifications flow instead.
+    /// The quote of the day (`date` = YYYY-MM-DD, default today UTC). Served by both APIs
+    /// at the same path, so no mode branch.
     pub async fn daily(&self, date: Option<&str>) -> Result<Quote> {
-        self.require_app("quote of the day").err(); // (daily works in both modes; comment is informational)
-        let path = match self.inner.mode {
-            Mode::App => "/quotes/daily", // app also serves this under /api/quotes/daily since 2.5
-            Mode::Dev => "/quotes/daily",
-        };
         let q: Vec<(&str, String)> = date.map(|d| vec![("date", d.to_string())]).unwrap_or_default();
-        Ok(Quote::from_value(&self.get(path, &q).await?))
+        Ok(Quote::from_value(&self.get("/quotes/daily", &q).await?))
     }
     pub async fn page(&self, limit: usize, offset: usize, author_id: Option<i64>) -> Result<(Vec<Quote>, Option<usize>, Option<usize>)> {
         let mut q = vec![("limit", limit.to_string()), ("offset", offset.to_string())];
