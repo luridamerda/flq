@@ -1,4 +1,5 @@
 mod api;
+mod app_login;
 mod card;
 mod cli;
 mod config;
