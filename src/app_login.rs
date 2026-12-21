@@ -8,10 +8,14 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 /// The Dart interceptor at `package:fiatlinux_auth/src/interceptor.dart` sends these three
-/// on every request. `X-Client-App` is the pubspec name (same identifier the server uses
-/// in `/phrases_revamped_update.apk`), `X-Client-Version` matches the 2.5.0 APK, and
-/// `X-Client-Device` is the display string the admin devices sheet shows.
-const X_CLIENT_APP: &str = "phrases_revamped";
+/// on every request. `X-Client-App` is what the server stores in the JWT's `app` claim at
+/// `/auth/login`, and compares against `X-Client-App` on every `/api/*` call — a mismatch
+/// yields 401 "This sign-in is for another app." The APK filename is
+/// `phrases_revamped_update.apk`, but the app identifier the quotes API recognises is
+/// `phrases`; sending `phrases_revamped` gets the generic 403 "This is the Quotes app's
+/// own API" because the server does not know that name. `X-Client-Version` matches the
+/// 2.5.0 APK, and `X-Client-Device` is the display string the admin devices sheet shows.
+const X_CLIENT_APP: &str = "phrases";
 const X_CLIENT_VERSION: &str = "2.5.0";
 
 fn device() -> String {
@@ -154,7 +158,7 @@ mod tests {
         let req = String::from_utf8_lossy(&server.await.unwrap()).to_string();
         assert!(req.starts_with("POST /login "), "{req}");
         let lc = req.to_lowercase();
-        assert!(lc.contains("x-client-app: phrases_revamped"), "{req}");
+        assert!(lc.contains("x-client-app: phrases"), "{req}");
         assert!(lc.contains("x-client-version: 2.5.0"), "{req}");
         assert!(lc.contains("x-client-device:"), "{req}");
         assert!(req.contains(r#""username":"alice""#) && req.contains(r#""password":"s3cret""#), "{req}");

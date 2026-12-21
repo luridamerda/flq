@@ -762,7 +762,7 @@ mod tests {
         assert!(req.starts_with("POST /me/avatar "), "{req}");
         let lc = req.to_lowercase();
         assert!(lc.contains("authorization: bearer tok123"));
-        assert!(lc.contains("x-client-app: phrases_revamped"));
+        assert!(lc.contains("x-client-app: phrases"));
         assert!(lc.contains("content-type: multipart/form-data; boundary="));
         assert!(req.contains(r#"name="avatar"; filename="avatar.png""#), "{req}");
         assert!(lc.contains("content-type: image/png"));
@@ -777,7 +777,7 @@ mod tests {
         assert!(req.starts_with("PUT /votePhrase/5 "), "{req}");
         let lc = req.to_lowercase();
         assert!(lc.contains("authorization: bearer at"), "{req}");
-        assert!(lc.contains("x-client-app: phrases_revamped"), "{req}");
+        assert!(lc.contains("x-client-app: phrases"), "{req}");
         assert!(lc.contains("x-client-version: 2.5.0"), "{req}");
         assert!(!lc.contains("x-api-key"), "{req}");
     }
