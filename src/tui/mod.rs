@@ -401,6 +401,19 @@ mod tests {
         let mut a = app("terminal");
         assert!(render(&mut a, 30, 8).contains("too small"));
     }
+    #[tokio::test]
+    async fn edit_is_only_offered_for_your_own_quotes() {
+        let mut a = app("terminal");
+        key(&mut a, 'E');
+        assert!(a.prompt.is_none() && a.toast.as_ref().is_some_and(|t| t.err), "not mine → refused");
+        let id = a.cur().unwrap().id;
+        a.items.iter_mut().find(|i| i.q.id == id).unwrap().q.can_edit = true;
+        key(&mut a, 'E');
+        let Some((Prompt::EditQuote(pid), buf)) = &a.prompt else { panic!("expected the edit prompt") };
+        assert_eq!(*pid, id);
+        assert!(buf.contains("Quote number"), "prompt starts with the current text");
+        assert!(render(&mut a, 100, 30).contains("edit quote"));
+    }
 
     fn recap_app(theme: &str) -> App {
         let mut a = app(theme);

@@ -195,6 +195,7 @@ fn prompt_label(p: &Prompt) -> &'static str {
     match p {
         Prompt::Search => "search",
         Prompt::QuoteText => "new quote",
+        Prompt::EditQuote(_) => "edit quote",
         Prompt::QuoteAuthors(_) => "authors (comma-separated, e.g. Cavo, Max)",
         Prompt::Comment(_, None) => "comment",
         Prompt::Comment(_, Some(_)) => "reply",

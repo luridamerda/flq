@@ -151,6 +151,7 @@ pub enum Prompt {
     Search,
     QuoteText,
     QuoteAuthors(String),
+    EditQuote(i64),
     Comment(i64, Option<i64>),
     EditComment(i64, i64),
     ConfirmDelete(i64),
@@ -1139,6 +1140,24 @@ impl App {
                     self.toast_err("log in first (L)")
                 }
             }
+            EditQuote => {
+                // The lenient parser sets `can_edit` whenever the server marks the quote as yours
+                // (`mine` on v1, `can_edit` on app), so one check covers both modes.
+                if let Some(q) = self.cur().filter(|q| q.can_edit) {
+                    self.prompt = Some((Prompt::EditQuote(q.id), q.content.clone()));
+                } else {
+                    self.toast_err("you can only edit quotes you added");
+                }
+            }
+            Daily => {
+                let c = self.client.clone();
+                spawn_msg(&self.tx, async move {
+                    match c.daily(None).await {
+                        Ok(q) => Msg::Quote(q),
+                        Err(e) => Msg::Err(es(e)),
+                    }
+                });
+            }
             DeleteQuote => {
                 if let Some(id) = self.cur().filter(|q| q.can_edit).map(|q| q.id) {
                     self.prompt = Some((Prompt::ConfirmDelete(id), String::new()));
@@ -1533,6 +1552,17 @@ impl App {
                     match c.add_quote(&content, &authors, &today(), None).await {
                         Ok(_) => Msg::Reload,
                         Err(e) => Msg::Err(format!("add failed: {}", es(e))),
+                    }
+                });
+            }
+            Prompt::EditQuote(id) => {
+                if text.is_empty() {
+                    return;
+                }
+                spawn_msg(&self.tx, async move {
+                    match c.update_quote(id, serde_json::json!({"content": text})).await {
+                        Ok(_) => Msg::Reload,
+                        Err(e) => Msg::Err(format!("edit failed: {}", es(e))),
                     }
                 });
             }

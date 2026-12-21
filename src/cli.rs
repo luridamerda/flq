@@ -66,6 +66,12 @@ pub enum Cmd {
     Health,
     /// Random quote
     Random,
+    /// Quote of the day (same for everyone)
+    Daily {
+        /// YYYY-MM-DD; default today (UTC)
+        #[arg(long)]
+        date: Option<String>,
+    },
     /// Show one quote
     Get { id: i64 },
     /// List quotes (newest first)
@@ -328,6 +334,10 @@ pub async fn run(c: Client, cmd: Cmd, json: bool) -> Result<()> {
         }
         Cmd::Random => {
             let q = c.random(&[]).await?;
+            out(json, &q, || fmt_quote(&q));
+        }
+        Cmd::Daily { date } => {
+            let q = c.daily(date.as_deref()).await?;
             out(json, &q, || fmt_quote(&q));
         }
         Cmd::Get { id } => {
