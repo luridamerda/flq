@@ -83,7 +83,10 @@ impl Quote {
             && let Some(n) = v["author"].as_str() {
                 authors.push(AuthorRef { id: 0, name: clean(n), user_id: None, avatar_url: None });
             }
-        let creator = text(&v["creator_username"]).or_else(|| text(&v["creatorUsername"]));
+        // Both APIs: app returns `creator_username`, v1 wraps it in `added_by: {username}`.
+        let creator = text(&v["creator_username"])
+            .or_else(|| text(&v["creatorUsername"]))
+            .or_else(|| text(&v["added_by"]["username"]));
         Quote {
             id: int(&v["id"]).unwrap_or(0),
             content: clean(v["content"].as_str().unwrap_or("")),
@@ -96,7 +99,8 @@ impl Quote {
             down: int(&v["downvotes"]).unwrap_or(0),
             my_vote: int(&v["my_vote"]).unwrap_or(0),
             comments: int(&v["comment_count"]).unwrap_or(0),
-            can_edit: flag(&v["can_edit"]),
+            // v1 has a single `mine` bit instead of the app's `can_edit` + `hidden_at`.
+            can_edit: flag(&v["can_edit"]) || flag(&v["mine"]),
             hidden: !v["hidden_at"].is_null(),
         }
     }
@@ -138,7 +142,8 @@ impl Author {
             id: int(&v["id"]).unwrap_or(0),
             name: text(&v["name"]).unwrap_or_default(),
             bio: text(&v["bio"]),
-            phrase_count: int(&v["phrase_count"]).unwrap_or(0),
+            // v1 names it `quote_count`; the app returns `phrase_count`.
+            phrase_count: int(&v["phrase_count"]).or_else(|| int(&v["quote_count"])).unwrap_or(0),
             aliases: v["aliases"]
                 .as_array()
                 .map(|a| a.iter().filter_map(text).collect())
@@ -171,8 +176,9 @@ impl Comment {
             avatar_url: abs_url(&v["avatar_url"]),
             content: clean(v["content"].as_str().unwrap_or("")),
             created_at: text(&v["created_at"]),
-            can_edit: flag(&v["can_edit"]),
-            can_delete: flag(&v["can_delete"]),
+            // v1 collapses the two into `mine`; the app keeps them separate.
+            can_edit: flag(&v["can_edit"]) || flag(&v["mine"]),
+            can_delete: flag(&v["can_delete"]) || flag(&v["mine"]),
             up: int(&v["upvotes"]).unwrap_or(0),
             down: int(&v["downvotes"]).unwrap_or(0),
             my_vote: int(&v["my_vote"]).unwrap_or(0),
@@ -249,6 +255,29 @@ mod tests {
         let q = Quote::from_value(&json!({"id":"7","content":"x","author":"A","upvotes":"3","can_edit":1,"hidden_at":null,"comment_count":2}));
         assert_eq!((q.id, q.up, q.comments, q.can_edit, q.hidden), (7, 3, 2, true, false));
         assert_eq!(q.author_names(), "A");
+    }
+    #[test]
+    fn v1_shape_quote_maps_mine_and_added_by() {
+        let q = Quote::from_value(&json!({
+            "id":3,"content":"hi\u{1b}[31m","context":null,"date":"2026-01-02",
+            "upvotes":4,"downvotes":1,"my_vote":-1,"comment_count":2,"mine":true,
+            "added_by":{"id":9,"username":"ada"},
+            "authors":[{"id":1,"name":"Bob","avatar_url":"/a/1.png"}]
+        }));
+        assert_eq!((q.id, q.up, q.down, q.my_vote, q.comments, q.can_edit), (3, 4, 1, -1, 2, true));
+        assert_eq!(q.creator.as_deref(), Some("ada"));
+        assert!(!q.content.contains('\u{1b}'));
+        assert_eq!(q.authors[0].avatar_url.as_deref(), Some("https://quotes.fiatlinux.it/a/1.png"));
+    }
+    #[test]
+    fn v1_shape_comment_maps_mine_to_both_can_edit_and_can_delete() {
+        let c = Comment::from_value(&json!({"id":1,"username":"a","content":"x","mine":true}));
+        assert!(c.can_edit && c.can_delete);
+    }
+    #[test]
+    fn v1_shape_author_maps_quote_count() {
+        let a = Author::from_value(&json!({"id":1,"name":"Bob","quote_count":42}));
+        assert_eq!(a.phrase_count, 42);
     }
     #[test]
     fn list_shapes() {
